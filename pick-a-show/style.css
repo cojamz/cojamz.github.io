@@ -85,7 +85,7 @@ main{flex:1;padding-top:22px;display:flex;flex-direction:column;min-height:0}
 .pill b{min-width:22px;border-radius:99px;background:var(--red);color:#fff;font-size:14px;line-height:22px}
 .pill span{overflow:hidden;text-overflow:ellipsis}
 .bar{display:flex;gap:8px;justify-content:center;padding-bottom:12px}
-.bar .pill{min-height:44px}#nyc{flex:none}
+.bar .pill{min-height:44px}
 .tools{position:sticky;top:0;z-index:10;display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--wall);margin:8px -16px 0;padding:8px 16px}
 .search{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:50px;border-radius:99px;background:#fff;padding:0 18px}
 .search input{flex:1;border:0;background:none;outline:0;min-height:50px;font-weight:600;appearance:none}
@@ -97,7 +97,6 @@ main{flex:1;padding-top:22px;display:flex;flex-direction:column;min-height:0}
 .active:not(:empty){padding:6px 0 4px}
 .active button:not(.link){display:inline-flex;align-items:center;gap:8px;min-height:40px;border:0;border-radius:99px;background:var(--pine);color:#fff;font-weight:600;font-size:16px;padding:0 14px}
 .active svg{width:12px;height:12px;stroke-width:4}
-.active button.off:not(.link){background:#fff;color:var(--ink)}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;border:0;background:#0000000d;border-radius:14px;padding:12px 16px;margin:2px 0 10px;text-align:left;font-weight:700}
 .switch small{display:block;font-weight:500;font-size:15px;color:var(--soft)}
 .switch i{flex:none;width:52px;height:32px;border-radius:99px;background:#8b8e8c;padding:3px;transition:background .2s}
@@ -265,13 +264,13 @@ h2,.month,.brand{font-family:var(--script);font-style:italic;font-weight:500;tex
 h2{font-size:clamp(36px,9vw,54px);line-height:1.15}
 .month{font-size:28px}.brand{font-size:26px}
 .fine,.view>p{color:var(--mist)}
-#sheet,#filters,.side,.ticket,.msg,.row,.pill,.search,.active button.off:not(.link),.round{color:var(--ink)}
+#sheet,#filters,.side,.ticket,.msg,.row,.pill,.search,.round{color:var(--ink)}
 #sheet,#filters{background:var(--satin) 0 0/100% 8px no-repeat var(--paper)}
 #filters{padding-top:8px}
 .fhead h2{color:var(--red);font-size:36px}
-.pill,.search,.row,.msg,.round,.active button.off:not(.link){background:var(--paper)}
+.pill,.search,.row,.msg,.round{background:var(--paper)}
 .search:focus-within{box-shadow:inset 0 0 0 2px var(--gold)}
-.pill.on,.active button:not(.link):not(.off){background:var(--red);color:#fff}
+.pill.on,.active button:not(.link){background:var(--red);color:#fff}
 .pill.on b{background:#fff;color:var(--red)}
 .view .btn{background:var(--paper);color:var(--pine)}
 .view .btn.alt{background:none;color:var(--paper);box-shadow:inset 0 0 0 2px var(--paper)}
@@ -282,3 +281,11 @@ h2{font-size:clamp(36px,9vw,54px);line-height:1.15}
 #toast{background:var(--paper);color:var(--ink);box-shadow:0 4px 14px #0005}
 @media(max-width:699px){.top{color:var(--ink)}}
 @media(min-width:700px){.top nav [aria-current]{background:var(--paper);color:var(--pine)}}
+/* New York: a small switch that sits quietly beside the main controls */
+.nyc{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;border:0;background:none;padding:0 6px;font-size:15px;font-weight:600;color:var(--mist)}
+.nyc i{width:34px;height:20px;border-radius:99px;padding:2px;box-shadow:inset 0 0 0 1.5px var(--mist);transition:background .2s}
+.nyc i::before{content:"";display:block;width:16px;height:16px;border-radius:50%;background:var(--mist);transition:transform .2s;scale:.75}
+.nyc[aria-checked=true]{color:var(--paper)}
+.nyc[aria-checked=true] i{background:var(--red);box-shadow:none}
+.nyc[aria-checked=true] i::before{transform:translateX(18.7px);background:#fff}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px}
