@@ -502,7 +502,7 @@ function claim() {
 function confetti() {
   if (calm) return;
   const c = $('#confetti'), x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight;
-  const cols = ['#a3182a', '#c9a45c', '#ffffff', '#0f3d2e', '#e2c98f', '#2f6b53'];
+  const cols = ['#a3182a', '#c9a45c', '#ffffff', '#d4485a', '#e2c98f', '#8fc4ab'];
   const bits = Array.from({ length: 150 }, (_, i) => ({ x: W / 2 + (Math.random() - .5) * 200, y: H * .6, vx: (Math.random() - .5) * 17, vy: -Math.random() * 19 - 6, r: Math.random() * 6, w: 7 + Math.random() * 8, c: cols[i % 6] }));
   const t0 = performance.now(); let last = t0;
   (function f(t) {

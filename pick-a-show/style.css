@@ -1,6 +1,7 @@
 /* Day-glo gig posters, after the Globe Poster shop in Baltimore: split-fountain ink, heavy type, black bands. */
 :root{
-  --wall:#e6e7e4; --ink:#131313; --soft:#55575a; --card:#fff; --line:#c9cbc7; --pine:#0f3d2e; --red:#a3182a; --paper:#fbf8f1; --gold:#b8934f;
+  --wall:#0f3d2e; --ink:#131313; --soft:#55575a; --card:#fbf8f1; --line:#c9cbc7; --pine:#0f3d2e; --red:#a3182a; --paper:#fbf8f1; --gold:#b8934f; --mist:#c5d5cc; --script:"Playfair Display",Georgia,serif;
+  --satin:linear-gradient(#7a0e1c,#8e1424 8%,#c22f42 42%,#991a2c 90%,#7a0e1c);
   --g:linear-gradient(180deg,#ff5fa8,#ff8f2e 55%,#ffe12e);
   --head:Anton,Impact,"Arial Narrow Bold",sans-serif;
   color-scheme:light;
@@ -58,7 +59,7 @@ main{flex:1;padding-top:22px;display:flex;flex-direction:column;min-height:0}
 .gift{display:grid;place-content:center;justify-items:center;padding:max(18px,env(safe-area-inset-top)) 16px 8px;grid-template-columns:minmax(0,1fr)}
 .ribbon{position:relative;z-index:1;width:100vw;display:grid;justify-items:center;margin-bottom:-52px;filter:drop-shadow(0 3px 5px #0005)}
 .ribbon svg{width:216px;height:117px;stroke-width:0;position:relative}
-.ribbon i{position:absolute;top:33px;width:50vw;height:26px;background:linear-gradient(#7a0e1c,#8e1424 8%,#c22f42 42%,#991a2c 90%,#7a0e1c)}
+.ribbon i{position:absolute;top:33px;width:50vw;height:26px;background:var(--satin)}
 .ribbon i:first-child{left:0}.ribbon i:nth-child(2){right:0}
 .coupon{container-type:inline-size;width:min(100%,430px);background:var(--paper);color:var(--ink);text-align:center;padding:62px 26px 26px;position:relative;filter:drop-shadow(0 10px 22px #0004);-webkit-mask:radial-gradient(circle at 0 50%,#0000 13px,#000 14px) 0 0/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 13px,#000 14px) 100% 0/51% 100% no-repeat;mask:radial-gradient(circle at 0 50%,#0000 13px,#000 14px) 0 0/51% 100% no-repeat,radial-gradient(circle at 100% 50%,#0000 13px,#000 14px) 100% 0/51% 100% no-repeat}
 .xmas{font:italic 500 clamp(27px,9cqw,36px)/1.2 "Playfair Display",Georgia,serif;color:var(--red)}
@@ -252,3 +253,32 @@ legend{padding:0 0 8px;font-weight:700;color:var(--soft)}
 #toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);background:var(--ink);color:#fff;border-radius:99px;padding:12px 20px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:60;white-space:nowrap}
 #toast.on{opacity:1;transform:translate(-50%)}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+
+/* Every page: posters pinned to the same pine paper, under the same ribbon */
+body{color:var(--paper)}
+.art{position:absolute;width:0;height:0}
+.sash{position:relative;height:42px;flex:none;display:grid;place-items:center;background:var(--satin) 0 50%/100% 12px no-repeat;filter:drop-shadow(0 2px 3px #0004)}
+.sash svg{width:78px;height:42px;stroke-width:0;margin-top:9px}
+.bare .sash{display:none}
+main{padding-top:4px}
+h2,.month,.brand{font-family:var(--script);font-style:italic;font-weight:500;text-transform:none}
+h2{font-size:clamp(36px,9vw,54px);line-height:1.15}
+.month{font-size:28px}.brand{font-size:26px}
+.fine,.view>p{color:var(--mist)}
+#sheet,#filters,.side,.ticket,.msg,.row,.pill,.search,.active button.off:not(.link),.round{color:var(--ink)}
+#sheet,#filters{background:var(--satin) 0 0/100% 8px no-repeat var(--paper)}
+#filters{padding-top:8px}
+.fhead h2{color:var(--red);font-size:36px}
+.pill,.search,.row,.msg,.round,.active button.off:not(.link){background:var(--paper)}
+.search:focus-within{box-shadow:inset 0 0 0 2px var(--gold)}
+.pill.on,.active button:not(.link):not(.off){background:var(--red);color:#fff}
+.pill.on b{background:#fff;color:var(--red)}
+.view .btn{background:var(--paper);color:var(--pine)}
+.view .btn.alt{background:none;color:var(--paper);box-shadow:inset 0 0 0 2px var(--paper)}
+.side .btn,.ticket .btn{background:var(--pine);color:#fff}
+.side{background:var(--satin) 0 0/100% 8px no-repeat var(--paper);padding:32px 28px 24px;border-radius:6px;box-shadow:0 10px 24px #0004}
+.off.round{background:var(--ink);color:#fff}
+.heart{color:#cfcabd}
+#toast{background:var(--paper);color:var(--ink);box-shadow:0 4px 14px #0005}
+@media(max-width:699px){.top{color:var(--ink)}}
+@media(min-width:700px){.top nav [aria-current]{background:var(--paper);color:var(--pine)}}
