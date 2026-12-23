@@ -14,9 +14,24 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn-images.dzcdn.net">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Playfair+Display:ital,wght@1,500&family=Barlow:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
+<svg class="art" aria-hidden="true"><defs>
+      <linearGradient id="r1" x1="0" x2="1"><stop stop-color="#8e1424"/><stop offset=".45" stop-color="#c22f42"/><stop offset="1" stop-color="#7a0e1c"/></linearGradient>
+      <linearGradient id="r2" x1="1" x2="0"><stop stop-color="#8e1424"/><stop offset=".45" stop-color="#c22f42"/><stop offset="1" stop-color="#7a0e1c"/></linearGradient>
+      <linearGradient id="r3" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7a0e1c"/><stop offset=".5" stop-color="#b3243a"/><stop offset="1" stop-color="#991a2c"/></linearGradient>
+    </defs><symbol id="bow" viewBox="0 0 240 130">
+    <path fill="url(#r3)" d="M112 58C104 82 88 102 66 122l20-3 10 10c18-22 27-44 30-66z"/>
+    <path fill="url(#r3)" d="M128 58c8 24 24 44 46 64l-20-3-10 10c-18-22-27-44-30-66z"/>
+    <path fill="#660b17" d="M112 48C88 30 60 26 44 34c-12 7-10 24 4 29 20 6 46 0 64-7z"/>
+    <path fill="#660b17" d="M128 48c24-18 52-22 68-14 12 7 10 24-4 29-20 6-46 0-64-7z"/>
+    <path fill="url(#r1)" d="M114 46C92 16 54 0 30 8 8 16 8 56 24 72c4 4 9 3 12-2 12-20 44-26 78-14z"/>
+    <path fill="url(#r2)" d="M126 46c22-30 60-46 84-38 22 8 22 48 6 64-4 4-9 3-12-2-12-20-44-26-78-14z"/>
+    <path fill="none" stroke="#7a0e1c" stroke-opacity=".55" stroke-width="1.5" d="M112 49C94 38 74 32 56 31M113 53C98 48 84 46 70 47M128 49c18-11 38-17 56-18M127 53c15-5 29-7 43-6"/>
+    <path fill="url(#r1)" d="M107 40c8-4 18-4 26 0 3 8 3 16 0 24-8 4-18 4-26 0-3-8-3-16 0-24z"/>
+    <path fill="none" stroke="#7a0e1c" stroke-opacity=".5" stroke-width="1.5" d="M114 41c-2 7-2 15 0 22M125 41c2 7 2 15 0 22"/>
+  </symbol></svg>
 <header class="top">
   <button class="brand" id="home" type="button">Pick a show</button>
   <nav aria-label="Main">
@@ -26,27 +41,13 @@
     <button type="button" data-go="won">Picks <b id="picked" hidden></b></button>
   </nav>
 </header>
+<div class="sash" aria-hidden="true"><svg><use href="#bow"/></svg></div>
 
 <main>
   <section id="intro" class="view">
     <div class="gift">
       <div class="ribbon" aria-hidden="true"><i></i><i></i>
-        <svg viewBox="0 0 240 130">
-          <defs>
-            <linearGradient id="r1" x1="0" x2="1"><stop stop-color="#8e1424"/><stop offset=".45" stop-color="#c22f42"/><stop offset="1" stop-color="#7a0e1c"/></linearGradient>
-            <linearGradient id="r2" x1="1" x2="0"><stop stop-color="#8e1424"/><stop offset=".45" stop-color="#c22f42"/><stop offset="1" stop-color="#7a0e1c"/></linearGradient>
-            <linearGradient id="r3" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7a0e1c"/><stop offset=".5" stop-color="#b3243a"/><stop offset="1" stop-color="#991a2c"/></linearGradient>
-          </defs>
-          <path fill="url(#r3)" d="M112 58C104 82 88 102 66 122l20-3 10 10c18-22 27-44 30-66z"/>
-          <path fill="url(#r3)" d="M128 58c8 24 24 44 46 64l-20-3-10 10c-18-22-27-44-30-66z"/>
-          <path fill="#660b17" d="M112 48C88 30 60 26 44 34c-12 7-10 24 4 29 20 6 46 0 64-7z"/>
-          <path fill="#660b17" d="M128 48c24-18 52-22 68-14 12 7 10 24-4 29-20 6-46 0-64-7z"/>
-          <path fill="url(#r1)" d="M114 46C92 16 54 0 30 8 8 16 8 56 24 72c4 4 9 3 12-2 12-20 44-26 78-14z"/>
-          <path fill="url(#r2)" d="M126 46c22-30 60-46 84-38 22 8 22 48 6 64-4 4-9 3-12-2-12-20-44-26-78-14z"/>
-          <path fill="none" stroke="#7a0e1c" stroke-opacity=".55" stroke-width="1.5" d="M112 49C94 38 74 32 56 31M113 53C98 48 84 46 70 47M128 49c18-11 38-17 56-18M127 53c15-5 29-7 43-6"/>
-          <path fill="url(#r1)" d="M107 40c8-4 18-4 26 0 3 8 3 16 0 24-8 4-18 4-26 0-3-8-3-16 0-24z"/>
-          <path fill="none" stroke="#7a0e1c" stroke-opacity=".5" stroke-width="1.5" d="M114 41c-2 7-2 15 0 22M125 41c2 7 2 15 0 22"/>
-        </svg>
+        <svg><use href="#bow"/></svg>
       </div>
       <div class="coupon">
         <p class="xmas">Merry Christmas<span id="names"></span></p>
@@ -101,7 +102,7 @@
 <div id="toast" role="status"></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 
-<script src="shows.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="shows.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
