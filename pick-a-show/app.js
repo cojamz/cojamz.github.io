@@ -7,6 +7,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 21C5 15.5 2 12 2 8a5 5 0 0 1 10-1.5A5 5 0 0 1 22 8c0 4-3 7.5-10 13z"/></svg>';
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>';
+const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 5 5L19.5 7"/></svg>';
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M6 3l15 9-15 9z"/></svg>';
 const EQ = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>';
 const SPEAKER = '<svg viewBox="0 0 100 100"><rect x="22" y="6" width="56" height="88" rx="4"/><circle cx="50" cy="30" r="11"/><circle cx="50" cy="66" r="20"/><circle cx="50" cy="66" r="7"/></svg>';
@@ -23,10 +25,16 @@ const uniqDays = s => s.dates.filter((d, i, a) => a.findIndex(x => x.slice(0, 10
 
 const shows = SHOWS.map(s => ({ ...s, dates: s.dates.filter(d => d.slice(0, 10) >= today) })).filter(s => s.dates.length);
 const byId = Object.fromEntries(shows.map(s => [s.id, s]));
+// New York is hidden until the visitor adds it. Anything already kept or picked stays either way.
+const isNyc = s => !!VENUES[s.venue].nyc;
+const pool = () => st.nyc ? shows : shows.filter(s => !isNyc(s));
+const city = v => v.place.split(',')[0];
+const where = v => v.name + (v.nyc && !v.name.includes(city(v)) ? ', ' + city(v) : '');
 
 // Filters: any choice within a group matches, and every group has to match.
 const GROUPS = [
-  { k: 'venue', label: 'Venue', opts: ['DC', 'MD', 'VA'].flatMap(x => Object.keys(VENUES).filter(v => VENUES[v].place.endsWith(x)).map(v => [v, VENUES[v].name, s => s.venue === v])) },
+  { k: 'area', label: 'Area', nyc: true, opts: [['dc', 'DC area', s => !isNyc(s)], ['ny', 'New York City', isNyc]] },
+  { k: 'venue', label: 'Venue', opts: ['DC', 'MD', 'VA', 'NY', 'NJ'].flatMap(x => Object.keys(VENUES).filter(v => VENUES[v].place.endsWith(x)).map(v => [v, VENUES[v].name, s => s.venue === v])) },
   { k: 'style', label: 'Music', opts: [['pop', 'Pop'], ['rock', 'Rock'], ['soul', 'R&B, soul & rap'], ['throwback', 'Throwbacks'], ['country', 'Country & folk'], ['latin', 'Latin'], ['dance', 'Dance'], ['orchestra', 'Orchestras']].map(([k, l]) => [k, l, s => s.styles.includes(k)]) },
   { k: 'month', label: 'Month', opts: [...new Set(shows.flatMap(s => s.dates.map(d => d.slice(0, 7))))].sort().map(m => [m, fmt(m + '-01', { month: 'short' }), s => s.dates.some(d => d.startsWith(m))]) },
   { k: 'size', label: 'Setting', opts: [['big', 'Stadiums & arenas', s => /Stadium|Arena/.test(VENUES[s.venue].kind)], ['out', 'Outdoors', s => VENUES[s.venue].out], ['hall', 'Halls & theaters', s => /hall|Theater/.test(VENUES[s.venue].kind)]] },
@@ -36,20 +44,29 @@ const passes = (s, skip) => GROUPS.every(g => g.k === skip || !st.f[g.k]?.length
 const chosen = () => GROUPS.flatMap(g => g.opts.filter(o => st.f[g.k]?.includes(o.k)).map(o => ({ g, o })));
 
 // ---------- Saved state ----------
+const LIMIT = 2;
+// The date when there is nothing to choose: a single night, or one ticket that covers every day.
+function soleDate(s) { return s.dates.length === 1 || s.bundle ? s.dates[0] : null; }
 const KEY = 'pick-a-show';
-let st = { keeps: [], passed: [], pick: null, seed: Math.floor(Math.random() * 1e6), f: {}, started: false };
+let st = { keeps: [], passed: [], picks: [], torn: false, nyc: false, seed: Math.floor(Math.random() * 1e6), f: {}, started: false };
 try { Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
 st.keeps = st.keeps.filter(id => byId[id]);
-if (st.pick && !byId[st.pick.id]) st.pick = null;
-delete st.filter;
+// Earlier versions held a single pick, and an opening page worth seeing again now that it says two.
+if (st.pick) st.picks = [{ id: st.pick.id, date: st.pick.date }];
+if (st.v !== 2) { st.v = 2; st.started = false; st.torn = false; }
+delete st.pick; delete st.filter;
+st.picks = st.picks.filter(p => byId[p.id]).map(p => ({ id: p.id, date: byId[p.id].dates.includes(p.date) ? p.date : soleDate(byId[p.id]) }));
 st.f = Object.fromEntries(GROUPS.map(g => [g.k, (st.f?.[g.k] || []).filter(k => g.opts.some(o => o.k === k))]));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} badge(); };
 function badge(pop) {
   const b = $('#count');
   b.hidden = !st.keeps.length; b.textContent = st.keeps.length;
+  const p = $('#picked');
+  p.hidden = !st.picks.length; p.textContent = st.picks.length + '/' + LIMIT;
   if (pop) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 }
 const isKept = id => st.keeps.includes(id);
+const isPicked = id => st.picks.some(p => p.id === id);
 function setKeep(id, on) {
   st.keeps = st.keeps.filter(x => x !== id);
   st.passed = st.passed.filter(x => x !== id);
@@ -60,7 +77,7 @@ function setKeep(id, on) {
 // A shuffle that stays put for this visitor, biggest acts first.
 const rnd = s => { let h = st.seed; for (const c of s.id) h = Math.imul(h ^ c.charCodeAt(0), 2654435761) >>> 0; return (h ^ h >>> 15) >>> 0; };
 const order = [...shows].sort((a, b) => b.big - a.big || rnd(a) - rnd(b));
-const queue = () => order.filter(s => passes(s) && !isKept(s.id) && !st.passed.includes(s.id));
+const queue = () => order.filter(s => (st.nyc || !isNyc(s)) && passes(s) && !isKept(s.id) && !st.passed.includes(s.id));
 
 // ---------- Posters ----------
 function poster(s, extra = '', cost = true) {
@@ -73,7 +90,7 @@ function poster(s, extra = '', cost = true) {
       ${cost && s.price ? `<div class="cost"><small>about</small>$${s.price}</div>` : ''}${extra}
     </div>
     <div class="name"><span>${esc(s.name)}</span></div>
-    <div class="band">${esc(v.name)}<span>${s.support ? 'with ' + esc(s.support) : esc(v.place)}</span></div>
+    <div class="band">${esc(v.name)}<span>${!s.support ? esc(v.place) : (v.nyc ? esc(city(v)) + ', ' : '') + 'with ' + esc(s.support)}</span></div>
   </div>`;
 }
 // Photos are only decoration: if Deezer moved one, try its lookup address, then fall back to plain ink.
@@ -175,9 +192,10 @@ async function fillSongs(root, s) {
   paint();
 }
 const sheet = $('#sheet');
+const pickBtn = s => isPicked(s.id) ? '<button class="btn" type="button" data-go="won">See your picks</button>' : `<button class="btn" type="button" data-pick="${s.id}">Pick this show</button>`;
 function openSheet(s) {
   sheet.innerHTML = `<button class="round x" type="button" data-close aria-label="Close">${CROSS}</button><div class="in">${poster(s)}${facts(s,
-    `<button class="btn" type="button" data-pick="${s.id}">This is the one</button>
+    `${pickBtn(s)}
      <button class="btn alt" type="button" data-toggle="${s.id}">${isKept(s.id) ? 'Remove from keeps' : 'Keep'}</button>
      <a class="link" href="${s.url}" target="_blank" rel="noopener">Tickets and info</a>`)}</div>`;
   if (!sheet.open) sheet.showModal();
@@ -217,7 +235,7 @@ function drawDeck() {
   for (const id of ['#pass', '#keep', '#info']) $(id).disabled = !q.length;
   $('#undo').disabled = !history.length;
   const s = q[0], side = $('#side');
-  side.innerHTML = s ? facts(s, `<button class="btn" type="button" data-pick="${s.id}">This is the one</button><a class="link" href="${s.url}" target="_blank" rel="noopener">Tickets and info</a>`) : '';
+  side.innerHTML = s ? facts(s, `${pickBtn(s)}<a class="link" href="${s.url}" target="_blank" rel="noopener">Tickets and info</a>`) : '';
   if (s && matchMedia('(min-width:900px)').matches) fillSongs(side, s);
   q.slice(0, 2).forEach(songs);
   paint();
@@ -302,22 +320,43 @@ function filterButtons() {
     b.innerHTML = SLIDERS + '<span>' + (!c.length ? 'Filter' : view === 'flip' ? esc(c.slice(0, 2).map(x => x.o.label).join(', ')) + (c.length > 2 ? ` +${c.length - 2}` : '') : 'Filter') + '</span>' + (c.length && view !== 'flip' ? `<b>${c.length}</b>` : '');
     b.setAttribute('aria-label', c.length ? `Filters, ${c.length} on` : 'Filters');
   }
-  $('#active').innerHTML = c.map(({ g, o }) => `<button type="button" data-g="${g.k}" data-o="${o.k}" aria-label="Remove ${esc(o.label)}">${esc(o.label)}${CROSS}</button>`).join('') + (c.length > 1 ? '<button class="link" type="button" data-clear>Clear all</button>' : '');
+  const ny = $('#nyc');
+  ny.classList.toggle('on', st.nyc); ny.setAttribute('aria-pressed', st.nyc);
+  ny.innerHTML = (st.nyc ? CHECK : PLUS) + '<span>New York</span>';
+  $('#active').innerHTML = `<button type="button" class="${st.nyc ? '' : 'off'}" data-nyc aria-pressed="${st.nyc}">${st.nyc ? CHECK : PLUS}New York City shows</button>` + c.map(({ g, o }) => `<button type="button" data-g="${g.k}" data-o="${o.k}" aria-label="Remove ${esc(o.label)}">${esc(o.label)}${CROSS}</button>`).join('') + (c.length > 1 ? '<button class="link" type="button" data-clear>Clear all</button>' : '');
 }
 function openFilters() {
   fbox.innerHTML = `<div class="fhead"><h2 id="ftitle">Filter</h2><button class="round x" type="button" data-fclose aria-label="Close">${CROSS}</button></div>
-    <div class="fbody">${GROUPS.map(g => `<fieldset><legend>${g.label}</legend><div class="opts">${g.opts.map(o => `<button type="button" data-g="${g.k}" data-o="${o.k}">${esc(o.label)} <i></i></button>`).join('')}</div></fieldset>`).join('')}</div>
+    <div class="fbody"></div>
     <div class="ffoot"><button class="link" type="button" data-clear>Clear all</button><button class="btn" type="button" data-fclose id="fdone"></button></div>`;
-  paintFilters(); fbox.showModal(); fbox.querySelector('.fbody').scrollTop = 0;
+  fillFilters(); fbox.showModal(); fbox.querySelector('.fbody').scrollTop = 0;
+}
+function fillFilters() {
+  const now = pool(), opt = (g, o) => `<button type="button" data-g="${g.k}" data-o="${o.k}">${esc(o.label)} <i></i></button>`;
+  const set = (g, label, opts) => { const has = opts.filter(o => now.some(o.test)); return has.length ? `<fieldset><legend>${label}</legend><div class="opts">${has.map(o => opt(g, o)).join('')}</div></fieldset>` : ''; };
+  fbox.querySelector('.fbody').innerHTML = `<button class="switch" type="button" role="switch" data-nyc aria-checked="${st.nyc}"><span>Include New York City<small>${shows.filter(isNyc).length} more shows, from the Garden to Brooklyn</small></span><i></i></button>`
+    + GROUPS.filter(g => st.nyc || !g.nyc).map(g => g.k === 'venue' && st.nyc
+      ? set(g, 'Venues around DC', g.opts.filter(o => !VENUES[o.k].nyc)) + set(g, 'Venues around New York', g.opts.filter(o => VENUES[o.k].nyc))
+      : set(g, g.label, g.opts)).join('');
+  paintFilters();
+}
+function toggleNyc() {
+  st.nyc = !st.nyc;
+  // Drop choices that only exist with New York on.
+  if (!st.nyc) { st.f.area = []; st.f.venue = st.f.venue.filter(k => !VENUES[k].nyc); }
+  save();
+  if (fbox.open) { fillFilters(); fbox.querySelector('.switch').focus(); return; }
+  refresh();
+  toast(st.nyc ? `${shows.filter(isNyc).length} New York shows added` : 'Back to DC shows only');
 }
 // Each number is what tapping that option would show, given the other groups.
 function paintFilters() {
   for (const b of fbox.querySelectorAll('[data-o]')) {
     const g = GROUPS.find(g => g.k === b.dataset.g), o = g.opts.find(o => o.k === b.dataset.o);
-    const n = shows.filter(s => o.test(s) && passes(s, g.k)).length, on = st.f[g.k].includes(o.k);
+    const n = pool().filter(s => o.test(s) && passes(s, g.k)).length, on = st.f[g.k].includes(o.k);
     b.setAttribute('aria-pressed', on); b.classList.toggle('none', !n && !on); b.lastElementChild.textContent = n;
   }
-  const n = shows.filter(s => passes(s)).length;
+  const n = pool().filter(s => passes(s)).length;
   $('#fdone').textContent = n ? `See ${n} show${n === 1 ? '' : 's'}` : 'No shows match';
   fbox.querySelector('[data-clear]').style.visibility = chosen().length ? '' : 'hidden';
 }
@@ -327,22 +366,24 @@ function toggleFilter(g, o) {
   save(); fbox.open ? paintFilters() : render();
 }
 fbox.addEventListener('click', e => { if (e.target === fbox) fbox.close(); });
-fbox.addEventListener('close', () => {
+fbox.addEventListener('close', refresh);
+// Redraw after the choices change, and move the music on if the top poster did.
+function refresh() {
   const before = top_()?.dataset.id; render();
   if (view === 'flip' && top_()?.dataset.id !== before) { const n = queue()[0]; if (radio && n?.deezer) play(n); else stop(); }
-});
+}
 
 // ---------- All shows ----------
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function drawList() {
   filterButtons();
   const q = plain($('#q').value.trim()), sort = $('#sort').value;
-  const found = shows.filter(s => passes(s) && (!q || plain([s.name, s.support, s.tour, VENUES[s.venue].name, VENUES[s.venue].place].join(' ')).includes(q)));
+  const found = pool().filter(s => passes(s) && (!q || plain([s.name, s.support, s.tour, VENUES[s.venue].name, VENUES[s.venue].place].join(' ')).includes(q)));
   const cmp = { date: (a, b) => a.dates[0].localeCompare(b.dates[0]), price: (a, b) => (a.price ?? 1e9) - (b.price ?? 1e9), name: (a, b) => a.name.localeCompare(b.name) }[sort];
   found.sort(cmp);
   const row = s => `<div class="row g-${s.styles[0]}"><button class="open" type="button" data-open="${s.id}">
       <span class="d">${month(s.dates[0])}<b>${dayNum(s.dates[0])}</b>${dayName(s.dates[0])}</span>
-      <span class="t"><b>${esc(s.name)}</b><span>${esc(VENUES[s.venue].name)}${uniqDays(s).length > 1 ? ', ' + uniqDays(s).length + ' days' : ''}</span>${s.price ? `<span>From about $${s.price}</span>` : ''}</span></button>
+      <span class="t"><b>${esc(s.name)}</b><span>${esc(where(VENUES[s.venue]))}${uniqDays(s).length > 1 ? ', ' + uniqDays(s).length + ' days' : ''}</span>${s.price ? `<span>From about $${s.price}</span>` : ''}</span></button>
       <button class="heart" type="button" data-heart="${s.id}" aria-pressed="${isKept(s.id)}" aria-label="Keep ${esc(s.name)}">${HEART}</button></div>`;
   let html = '';
   if (!found.length) html = '<p class="lead">No shows match that.</p><button class="btn alt" type="button" data-clear>Clear search and filters</button>';
@@ -362,22 +403,24 @@ function drawKeeps() {
     el.innerHTML = '<div class="empty"><h2>Nothing kept yet</h2><p>Swipe a poster right and it lands here.</p><button class="btn big" type="button" data-go="flip">Flip some posters</button></div>';
     return;
   }
-  el.innerHTML = `<h2>Your keeps</h2><p class="lead">${k.length === 1 ? 'Tap the poster to choose it, or keep flipping.' : "Tap a poster to choose it. Can't decide? Let them go head to head until one is left."}</p>
-    <div class="acts">${k.length > 1 ? '<button class="btn" type="button" data-duel>Start the showdown</button>' : ''}<button class="btn alt" type="button" data-go="flip">Keep flipping</button></div>
-    <div class="wall">${k.map(s => `<div class="cell"><button class="pbtn" type="button" data-open="${s.id}" aria-label="${esc(s.name)}">${poster(s, '', false)}</button><button class="round off" type="button" data-drop="${s.id}" aria-label="Remove ${esc(s.name)}">${CROSS}</button></div>`).join('')}</div>`;
+  const need = LIMIT - st.picks.length, left = k.filter(s => !isPicked(s.id)).length, duel = need > 0 && left > need;
+  const lead = !need ? 'Both of your picks are in. Tap a poster here to swap it in.' : duel ? `Tap a poster to pick it. Can't decide? Let them go head to head until ${need === 1 ? 'one is' : 'two are'} left.` : `You have ${need === 1 ? 'one pick' : 'two picks'} to make. Tap a poster to pick it, or keep flipping.`;
+  el.innerHTML = `<h2>Your keeps</h2><p class="lead">${lead}</p>
+    <div class="acts">${duel ? '<button class="btn" type="button" data-duel>Start the showdown</button>' : ''}<button class="btn alt" type="button" data-go="flip">Keep flipping</button></div>
+    <div class="wall">${k.map(s => `<div class="cell"><button class="pbtn" type="button" data-open="${s.id}" aria-label="${esc(s.name)}">${poster(s, isPicked(s.id) ? '<b class="mine">Picked</b>' : '', false)}</button><button class="round off" type="button" data-drop="${s.id}" aria-label="Remove ${esc(s.name)}">${CROSS}</button></div>`).join('')}</div>`;
   fit(el);
 }
+// Two at a time: the loser is out, the winner goes to the back of the line, until only the open picks are left.
 let bout = null;
 function startDuel() {
-  const line = [...st.keeps].sort(() => Math.random() - .5);
-  bout = { line, champ: line.shift(), n: 1, total: line.length };
+  const need = LIMIT - st.picks.length, line = st.keeps.filter(id => !isPicked(id)).sort(() => Math.random() - .5);
+  bout = { line, need, n: 1, total: line.length - need };
   go('duel');
 }
 function drawDuel() {
   if (!bout) return go('keeps');
-  const pair = [byId[bout.champ], byId[bout.line[0]]];
-  $('#duel').innerHTML = `<h2>Which one?</h2><p>Round ${bout.n} of ${bout.total}</p>
-    <div class="pair">${pair.map(s => `<button class="pbtn" type="button" data-win="${s.id}" aria-label="${esc(s.name)}">${poster(s)}</button>`).join('')}</div>
+  $('#duel').innerHTML = `<h2>Which one?</h2><p>Round ${bout.n} of ${bout.total}. ${bout.need === 1 ? 'The last one standing is your pick.' : 'The last two standing are your picks.'}</p>
+    <div class="pair">${bout.line.slice(0, 2).map(id => byId[id]).map(s => `<button class="pbtn" type="button" data-win="${s.id}" aria-label="${esc(s.name)}">${poster(s)}</button>`).join('')}</div>
     <button class="link" type="button" data-go="keeps">Back to your keeps</button>`;
   fit($('#duel'));
 }
@@ -387,54 +430,79 @@ function winRound(btn) {
   for (const b of btn.parentNode.children) b.classList.add(b === btn ? 'winr' : 'lost');
   setTimeout(() => {
     if (view !== 'duel') return;
-    bout.busy = false; bout.champ = id; bout.line.shift(); bout.n++;
-    if (bout.line.length) drawDuel(); else { bout = null; go('keeps'); openSheet(byId[id]); }
+    bout.busy = false; bout.line = [...bout.line.slice(2), id]; bout.n++;
+    if (bout.line.length > bout.need) return drawDuel();
+    st.picks.push(...bout.line.map(id => ({ id, date: soleDate(byId[id]) })));
+    st.torn = false; bout = null; save(); go('won');
   }, calm ? 0 : 420);
 }
 
-// ---------- The pick ----------
-function pick(id, date) {
-  const s = byId[id];
-  if (!date && s.dates.length > 1 && !s.bundle) {
-    sheet.innerHTML = `<button class="round x" type="button" data-close aria-label="Close">${CROSS}</button><div class="in" style="display:block"><div class="facts"><h3>Which date?</h3>
-      <div class="acts" style="margin-top:20px;display:grid">${s.dates.map(d => `<button class="btn alt" type="button" data-pick="${id}" data-date="${d}">${longDate(d)}${time(d) ? ', ' + time(d) : ''}</button>`).join('')}</div></div></div>`;
-    if (!sheet.open) sheet.showModal();
-    return;
-  }
-  st.pick = { id, date: date || s.dates[0], torn: false };
+// ---------- The two picks ----------
+function ask(title, note, buttons) {
+  sheet.innerHTML = `<button class="round x" type="button" data-close aria-label="Close">${CROSS}</button><div class="in ask"><div class="facts"><h3>${title}</h3>${note ? `<p class="tour">${note}</p>` : ''}<div class="acts">${buttons}</div></div></div>`;
+  if (!sheet.open) sheet.showModal();
+  sheet.scrollTop = 0;
+}
+const night = d => longDate(d) + (time(d) ? ', ' + time(d) : '');
+const askDate = s => ask('Which date?', esc(s.name), s.dates.map(d => `<button class="btn alt" type="button" data-pick="${s.id}" data-date="${d}">${night(d)}</button>`).join(''));
+function pick(id, date, swap) {
+  const s = byId[id], at = st.picks.findIndex(p => p.id === id);
+  date ||= soleDate(s);
+  if (!date) return askDate(s);
+  if (at < 0 && st.picks.length === LIMIT && !swap) return ask('Swap which one?', `You have two picks already. ${esc(s.name)} can take the place of either.`, st.picks.map(p => `<button class="btn alt" type="button" data-pick="${id}" data-date="${date}" data-swap="${p.id}">${esc(byId[p.id].name)}</button>`).join(''));
+  if (at >= 0) st.picks[at].date = date;
+  else if (swap) st.picks = st.picks.map(p => p.id === swap ? { id, date } : p);
+  else st.picks.push({ id, date });
+  st.torn = false;
   if (!isKept(id)) setKeep(id, true); save();
   go('won'); sheet.close();
 }
+// JamBase has a page for each night, so link to the one that was chosen.
+const link = (s, d) => d && /jambase\.com\/show\/.*\d{8}$/.test(s.url) ? s.url.slice(0, -8) + d.slice(0, 10).replaceAll('-', '') : s.url;
+const days = (s, d) => s.bundle ? s.dates.map(longDate).join(' and ') : d ? night(d) : '';
 function message() {
-  const s = byId[st.pick.id], v = VENUES[s.venue], d = st.pick.date;
-  const days = s.bundle ? s.dates.map(longDate).join(' and ') + ', 2027' : longDate(d) + ', 2027' + (time(d) ? ' at ' + time(d) : '');
-  const also = st.keeps.filter(id => id !== s.id).slice(-3).map(id => byId[id].name);
-  return { days, text: `I picked my show${FROM ? ', ' + FROM : ''}! ${s.name}, ${days}, at ${v.name}.` + (also.length ? `\nBackups if it's sold out: ${also.join(', ')}.` : '') + `\nTickets: ${s.url}` };
+  const one = st.picks.length === 1, also = st.keeps.filter(id => !isPicked(id)).slice(-3).map(id => byId[id].name);
+  return `I picked my ${one ? 'first show' : 'two shows'}${FROM ? ', ' + FROM : ''}! Two tickets to ${one ? 'it' : 'each'}, please.\n`
+    + st.picks.map(p => { const s = byId[p.id], v = VENUES[s.venue]; return `\n${s.name}\n${days(s, p.date) || s.dates.map(longDate).join(' or ')}, 2027\n${v.name}, ${v.place}\n${link(s, p.date)}\n`; }).join('')
+    + (also.length ? `\nBackups if ${one ? "it's" : 'one is'} sold out: ${also.join(', ')}.` : '');
 }
 function drawWon() {
-  const p = st.pick; if (!p) return go('keeps');
-  const s = byId[p.id], v = VENUES[s.venue], m = message();
-  $('#won').innerHTML = `${p.torn ? '' : '<h2>This one?</h2>'}
-    <div class="ticket g-${s.styles[0]}"><div class="tmain">${poster({ ...s, dates: s.bundle ? s.dates : [p.date] }, '', false)}<p class="tmeta">${m.days}<br>${esc(v.place)}</p></div>
-    ${p.torn ? '' : `<button class="tstub" type="button" id="stub">Tear to claim<small>Pull this stub down, or tap it</small></button>`}</div>
-    ${p.torn ? `<div class="after"><h2>${TO ? esc(TO) + ", it's" : "It's"} a date</h2><p>Last step: send your pick${FROM ? ' to ' + esc(FROM) : ''} so the tickets can be bought.</p>
-      <p class="msg">${esc(m.text)}</p>
-      <div class="acts">${navigator.share ? '<button class="btn big" type="button" data-send>Send my pick</button>' : ''}<button class="btn ${navigator.share ? 'alt' : 'big'}" type="button" data-copy>Copy the message</button></div>
-      <button class="link" type="button" data-unpick>I changed my mind</button></div>`
-    : '<button class="link" type="button" data-unpick>Not yet, take me back</button>'}`;
+  const n = st.picks.length, more = st.keeps.some(id => !isPicked(id)), ready = n === LIMIT && st.picks.every(p => p.date);
+  const slot = `<button class="slot" type="button" data-go="${more ? 'keeps' : 'flip'}">${PLUS}<b>${n ? 'Pick your second show' : 'Pick a show'}</b><span>${more ? 'From your keeps' : 'From the posters'}</span></button>`;
+  const seat = p => {
+    const s = byId[p.id];
+    return `<div class="seat">${poster({ ...s, dates: p.date && !s.bundle ? [p.date] : s.dates }, st.torn ? '' : `<button class="round off" type="button" data-unpick="${s.id}" aria-label="Remove ${esc(s.name)}">${CROSS}</button>`, false)}
+      ${p.date ? `<p class="tmeta">${days(s, p.date)}<br>${esc(VENUES[s.venue].place)}</p>` : ''}
+      ${!soleDate(s) && !st.torn ? `<button class="${p.date ? 'link' : 'btn'}" type="button" data-when="${s.id}">${p.date ? 'Change date' : 'Choose a date'}</button>` : ''}</div>`;
+  };
+  const title = st.torn ? (TO ? esc(TO) + ", you're" : "You're") + ' going out' : ['Pick your two', 'One down, one to go', ready ? 'These two?' : 'Nearly there'][n];
+  const sub = n === 0 ? 'Your gift is two tickets each to two shows.' : n === LIMIT && !ready ? 'Choose a date and your ticket is ready.' : '';
+  $('#won').innerHTML = `<h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}
+    <div class="ticket"><div class="tmain">${st.picks.map(seat).join('')}${slot.repeat(LIMIT - n)}</div>
+    ${ready && !st.torn ? `<button class="tstub" type="button" id="stub">Tear to claim both<small>Pull this stub down, or tap it</small></button>` : '<div class="tstub quiet">Two shows, two tickets each</div>'}</div>
+    ${st.torn && n ? `<div class="after"><p>Last step: send your ${n === 1 ? 'pick' : 'picks'}${FROM ? ' to ' + esc(FROM) : ''} so the tickets can be bought.${n === 1 ? ' You can come back for the second one.' : ''}</p>
+      <div class="acts">${navigator.share ? `<button class="btn big" type="button" data-send>Send my ${n === 1 ? 'pick' : 'picks'}</button>` : ''}<button class="btn ${navigator.share ? 'alt' : 'big'}" type="button" data-copy>Copy the message</button></div>
+      <p class="msg">${esc(message())}</p>
+      <button class="link" type="button" data-untear>I changed my mind</button></div>`
+    : n === 1 && st.picks[0].date ? '<button class="link" type="button" data-claim>Send just this one for now</button>' : ''}`;
   fit($('#won'));
   const stub = $('#stub'); if (!stub) return;
   let y0 = null, dy = 0, done = false;
-  const tear = () => { if (done) return; done = true; stub.style.transform = ''; stub.classList.add('torn'); navigator.vibrate?.([20, 40, 60]); st.pick.torn = true; save(); confetti(); setTimeout(() => { if (view === 'won') { drawWon(); scrollTo({ top: document.body.scrollHeight, behavior: calm ? 'auto' : 'smooth' }); } }, calm ? 0 : 650); };
+  const tear = () => { if (done) return; done = true; stub.style.transform = ''; stub.classList.add('torn'); navigator.vibrate?.([20, 40, 60]); setTimeout(claim, calm ? 0 : 450); };
   stub.onpointerdown = e => { y0 = e.clientY; dy = 0; stub.setPointerCapture(e.pointerId); };
   stub.onpointermove = e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); stub.style.transform = `translateY(${dy}px) rotate(${Math.min(10, dy / 9)}deg)`; if (dy > 80) { y0 = null; tear(); } };
   stub.onpointerup = stub.onpointercancel = () => { y0 = null; if (!done) stub.style.transform = ''; };
   stub.onclick = tear;
 }
+function claim() {
+  st.torn = true; save(); confetti();
+  if (view !== 'won') return;
+  drawWon(); $('.after').scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+}
 function confetti() {
   if (calm) return;
   const c = $('#confetti'), x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight;
-  const cols = ['#e8202e', '#ff5fa8', '#ffe12e', '#12804f', '#a5e34a', '#ffffff'];
+  const cols = ['#a3182a', '#c9a45c', '#ffffff', '#0f3d2e', '#e2c98f', '#2f6b53'];
   const bits = Array.from({ length: 150 }, (_, i) => ({ x: W / 2 + (Math.random() - .5) * 200, y: H * .6, vx: (Math.random() - .5) * 17, vy: -Math.random() * 19 - 6, r: Math.random() * 6, w: 7 + Math.random() * 8, c: cols[i % 6] }));
   const t0 = performance.now(); let last = t0;
   (function f(t) {
@@ -444,23 +512,11 @@ function confetti() {
   })(t0);
 }
 
-// Snow on the opening page only.
-let snowing = false;
-function snow() {
-  if (calm || snowing) return; snowing = true;
-  const c = $('#confetti'), x = c.getContext('2d');
-  let W, H, last = performance.now();
-  const size = () => { W = c.width = innerWidth; H = c.height = innerHeight; };
-  size();
-  const flakes = Array.from({ length: Math.min(90, W / 8) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1.2 + Math.random() * 2.8, p: Math.random() * 6 }));
-  (function f(t) {
-    if (view !== 'intro') { snowing = false; x.clearRect(0, 0, W, H); return; }
-    if (W !== innerWidth || H !== innerHeight) size();
-    const k = Math.min(3, Math.max(0, (t - last) / 16.7)); last = t;
-    x.clearRect(0, 0, W, H); x.fillStyle = '#fff'; x.beginPath();
-    for (const b of flakes) { b.y += b.r * .32 * k; b.p += .012 * k; b.x += Math.sin(b.p) * .35 * k; if (b.y > H + 5) { b.y = -5; b.x = Math.random() * W; } x.moveTo(b.x + b.r, b.y); x.arc(b.x, b.y, b.r, 0, 7); }
-    x.fill(); requestAnimationFrame(f);
-  })(last);
+// The ribbon slides off before the first posters appear.
+function unwrap() {
+  if (calm) return go('flip');
+  $('#intro').classList.add('open');
+  setTimeout(() => { if (view === 'intro') go('flip'); $('#intro').classList.remove('open'); }, 620);
 }
 
 // ---------- Getting around ----------
@@ -473,14 +529,15 @@ function go(v) {
   view = v; if (v !== 'intro' && !st.started) { st.started = true; save(); }
   for (const s of document.querySelectorAll('.view')) s.hidden = s.id !== v;
   document.body.classList.toggle('bare', v === 'intro');
-  for (const b of document.querySelectorAll('.top [data-go]')) b.dataset.go === v || (v === 'duel' || v === 'won') && b.dataset.go === 'keeps' ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  for (const b of document.querySelectorAll('.top [data-go]')) b.dataset.go === v || v === 'duel' && b.dataset.go === 'keeps' ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   render(); scrollTo(0, 0);
-  if (v === 'intro') snow();
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
-  if (d.go) go(d.go === 'keeps' && st.pick?.torn && view !== 'won' ? 'won' : d.go);
+  if (d.go) { go(d.go); if (sheet.open) sheet.close(); }
+  else if (b.id === 'open') unwrap();
+  else if ('nyc' in d) toggleNyc();
   else if (b.id === 'home') go('intro');
   else if ('filters' in d) openFilters();
   else if ('fclose' in d) fbox.close();
@@ -493,17 +550,21 @@ document.addEventListener('click', async e => {
   else if (d.toggle) { setKeep(d.toggle, !isKept(d.toggle)); sheet.close(); }
   else if (d.heart) { setKeep(d.heart, !isKept(d.heart)); b.setAttribute('aria-pressed', isKept(d.heart)); }
   else if (d.drop) { setKeep(d.drop, false); st.passed.push(d.drop); save(); drawKeeps(); }
-  else if ('again' in d) { const f = shows.filter(s => passes(s)).map(s => s.id); st.passed = st.passed.filter(id => !f.includes(id)); history = []; save(); drawFlip(); }
+  else if ('again' in d) { const f = pool().filter(s => passes(s)).map(s => s.id); st.passed = st.passed.filter(id => !f.includes(id)); history = []; save(); drawFlip(); }
   else if ('duel' in d) startDuel();
   else if (d.win) winRound(b);
-  else if (d.pick) pick(d.pick, d.date);
-  else if ('unpick' in d) { st.pick = null; save(); go('keeps'); }
-  else if ('send' in d) { try { await navigator.share({ text: message().text }); } catch {} }
-  else if ('copy' in d) { try { await navigator.clipboard.writeText(message().text); toast('Copied. Paste it into a text.'); } catch { toast('Press and hold the message to copy it'); } }
+  else if (d.pick) pick(d.pick, d.date, d.swap);
+  else if (d.when) askDate(byId[d.when]);
+  else if (d.unpick) { st.picks = st.picks.filter(p => p.id !== d.unpick); st.torn = false; save(); drawWon(); }
+  else if ('untear' in d) { st.torn = false; save(); drawWon(); scrollTo(0, 0); }
+  else if ('claim' in d) claim();
+  else if ('send' in d) { try { await navigator.share({ text: message() }); } catch {} }
+  else if ('copy' in d) { try { await navigator.clipboard.writeText(message()); toast('Copied. Paste it into a text.'); } catch { toast('Press and hold the message to copy it'); } }
 });
 
-$('#tag').innerHTML = '<span>Merry Christmas</span>' + (TO ? `<b>To ${esc(TO)}</b>` : '') + (FROM ? `<b>From ${esc(FROM)}</b>` : '');
-$('#introline').textContent = `${shows.length} shows around DC in 2027, from Nationals Park to Merriweather. Your pick.`;
+$('#names').innerHTML = [TO && `for ${esc(TO)}`, FROM && `from ${esc(FROM)}`].filter(Boolean).join(', ');
+$('#introline').textContent = `Two tickets to each. Bring ${FROM ? FROM + ', or bring whoever' : 'whoever'} you like.`;
+$('#howto').textContent = `Flip through ${shows.filter(s => !isNyc(s)).length} shows around DC in 2027, play the songs, and pick your two.`;
 $('#note').textContent = `Dates and prices were checked ${fmt(CHECKED, { month: 'long', day: 'numeric', year: 'numeric' })}. Prices are the lowest resale seat found for one ticket, so expect them to move. More 2027 shows will be announced through the spring. Photos and song previews come from Deezer.`;
 badge();
-go(st.pick ? 'won' : st.started ? 'flip' : 'intro');
+go(!st.started ? 'intro' : st.torn || st.picks.length === LIMIT ? 'won' : 'flip');
