@@ -561,7 +561,7 @@ document.addEventListener('click', async e => {
 
 $('#names').innerHTML = [TO && `for ${esc(TO)}`, FROM && `from ${esc(FROM)}`].filter(Boolean).join(', ');
 $('#introline').textContent = `Two tickets to each. Bring ${FROM ? FROM + ', or bring whoever' : 'whoever'} you like.`;
-$('#howto').textContent = `Flip through ${shows.filter(s => !isNyc(s)).length} shows around DC in 2027, play the songs, and pick your two.`;
-$('#note').textContent = `Dates and prices were checked ${fmt(CHECKED, { month: 'long', day: 'numeric', year: 'numeric' })}. Prices are the lowest resale seat found for one ticket, so expect them to move. More 2027 shows will be announced through the spring. Photos and song previews come from Deezer.`;
+$('#howto').textContent = `Flip through ${shows.filter(s => !isNyc(s)).length} shows around DC in 2027 and pick your two.`;
+$('#note').textContent = `Dates and prices were checked ${fmt(CHECKED, { month: 'long', day: 'numeric', year: 'numeric' })}. Prices are the lowest resale seat found for one ticket, so expect them to move. Shows and prices are updated several times a day. Photos and song previews come from Deezer.`;
 badge();
 go(!st.started ? 'intro' : st.torn || st.picks.length === LIMIT ? 'won' : 'flip');
