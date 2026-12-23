@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://cdn-images.dzcdn.net">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Playfair+Display:ital,wght@1,500&family=Barlow:wght@500;600;700&display=swap">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <svg class="art" aria-hidden="true"><defs>
@@ -63,7 +63,7 @@
   </section>
 
   <section id="flip" class="view" hidden>
-    <div class="bar"><button class="pill filter" type="button" data-filters></button><button class="pill" id="nyc" type="button" data-nyc></button></div>
+    <div class="bar"><button class="pill filter" type="button" data-filters></button><button class="nyc" type="button" role="switch" aria-checked="false" data-nyc>New York<i></i></button></div>
     <div class="flipgrid">
       <div class="stage">
         <div class="deck" id="deck" aria-live="polite"></div>
@@ -79,7 +79,7 @@
   </section>
 
   <section id="list" class="view" hidden>
-    <h2>All shows</h2>
+    <div class="head"><h2>All shows</h2><button class="nyc" type="button" role="switch" aria-checked="false" data-nyc>New York<i></i></button></div>
     <div class="tools">
       <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
         <input id="q" type="search" placeholder="Search artists" aria-label="Search artists" autocomplete="off" enterkeyhint="search"></label>
@@ -102,7 +102,7 @@
 <div id="toast" role="status"></div>
 <canvas id="confetti" aria-hidden="true"></canvas>
 
-<script src="shows.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="shows.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

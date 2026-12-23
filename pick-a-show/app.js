@@ -8,7 +8,6 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M12 21C5 15.5 2 12 2 8a5 5 0 0 1 10-1.5A5 5 0 0 1 22 8c0 4-3 7.5-10 13z"/></svg>';
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>';
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 5 5L19.5 7"/></svg>';
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M6 3l15 9-15 9z"/></svg>';
 const EQ = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>';
 const SPEAKER = '<svg viewBox="0 0 100 100"><rect x="22" y="6" width="56" height="88" rx="4"/><circle cx="50" cy="30" r="11"/><circle cx="50" cy="66" r="20"/><circle cx="50" cy="66" r="7"/></svg>';
@@ -320,10 +319,8 @@ function filterButtons() {
     b.innerHTML = SLIDERS + '<span>' + (!c.length ? 'Filter' : view === 'flip' ? esc(c.slice(0, 2).map(x => x.o.label).join(', ')) + (c.length > 2 ? ` +${c.length - 2}` : '') : 'Filter') + '</span>' + (c.length && view !== 'flip' ? `<b>${c.length}</b>` : '');
     b.setAttribute('aria-label', c.length ? `Filters, ${c.length} on` : 'Filters');
   }
-  const ny = $('#nyc');
-  ny.classList.toggle('on', st.nyc); ny.setAttribute('aria-pressed', st.nyc);
-  ny.innerHTML = (st.nyc ? CHECK : PLUS) + '<span>New York</span>';
-  $('#active').innerHTML = `<button type="button" class="${st.nyc ? '' : 'off'}" data-nyc aria-pressed="${st.nyc}">${st.nyc ? CHECK : PLUS}New York City shows</button>` + c.map(({ g, o }) => `<button type="button" data-g="${g.k}" data-o="${o.k}" aria-label="Remove ${esc(o.label)}">${esc(o.label)}${CROSS}</button>`).join('') + (c.length > 1 ? '<button class="link" type="button" data-clear>Clear all</button>' : '');
+  for (const b of document.querySelectorAll('.nyc')) b.setAttribute('aria-checked', st.nyc);
+  $('#active').innerHTML = c.map(({ g, o }) => `<button type="button" data-g="${g.k}" data-o="${o.k}" aria-label="Remove ${esc(o.label)}">${esc(o.label)}${CROSS}</button>`).join('') + (c.length > 1 ? '<button class="link" type="button" data-clear>Clear all</button>' : '');
 }
 function openFilters() {
   fbox.innerHTML = `<div class="fhead"><h2 id="ftitle">Filter</h2><button class="round x" type="button" data-fclose aria-label="Close">${CROSS}</button></div>
