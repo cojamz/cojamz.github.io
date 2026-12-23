@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ff5fa8">
+<title>Pick a show</title>
+<meta name="description" content="Good for one concert. Flip through 2027's shows around DC and choose yours.">
+<meta property="og:title" content="Good for one concert">
+<meta property="og:description" content="Flip through 2027's shows around DC, play the songs, and choose yours.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ff5fa8' d='M2 7h28v6a3 3 0 0 0 0 6v6H2v-6a3 3 0 0 0 0-6z'/%3E%3Cpath stroke='%23111' stroke-width='2' stroke-dasharray='2 2' d='M21 8v16'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn-images.dzcdn.net">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <button class="brand" id="home" type="button">Pick a show</button>
+  <nav aria-label="Main">
+    <button type="button" data-go="flip">Flip</button>
+    <button type="button" data-go="list">All shows</button>
+    <button type="button" data-go="keeps">Keeps <b id="count" hidden></b></button>
+  </nav>
+</header>
+
+<main>
+  <section id="intro" class="view">
+    <div class="coupon">
+      <p class="to" id="to" hidden></p>
+      <h1><span>Good for</span><span class="one">One</span><span>Concert</span></h1>
+      <p class="fine" id="introline"></p>
+    </div>
+    <div class="introcta">
+      <p>Swipe through the posters and play the songs. Keep the ones you like, then choose the one you want tickets for.</p>
+      <button class="btn big" type="button" data-go="flip">Start flipping</button>
+      <button class="link" type="button" data-go="list">See the full list instead</button>
+    </div>
+  </section>
+
+  <section id="flip" class="view" hidden>
+    <div class="chips" id="flipchips" role="group" aria-label="Kind of show"></div>
+    <div class="flipgrid">
+      <div class="stage">
+        <div class="deck" id="deck" aria-live="polite"></div>
+        <div class="controls">
+          <button class="round small" id="undo" type="button" aria-label="Go back one"><svg viewBox="0 0 24 24"><path d="M9 6 4 11l5 5M4 11h10a6 6 0 0 1 0 12h-2" transform="translate(0 -3)"/></svg></button>
+          <button class="round" id="pass" type="button" aria-label="Pass"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+          <button class="round keep" id="keep" type="button" aria-label="Keep"><svg viewBox="0 0 24 24"><path class="fill" d="M12 21C5 15.5 2 12 2 8a5 5 0 0 1 10-1.5A5 5 0 0 1 22 8c0 4-3 7.5-10 13z"/></svg></button>
+          <button class="round small" id="info" type="button" aria-label="Show details"><svg viewBox="0 0 24 24"><path d="M12 11v7M12 6v.5"/></svg></button>
+        </div>
+      </div>
+      <aside class="side" id="side"></aside>
+    </div>
+  </section>
+
+  <section id="list" class="view" hidden>
+    <h2>All shows</h2>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search artist or venue" aria-label="Search artist or venue" autocomplete="off">
+      <select id="sort" aria-label="Sort by"><option value="date">By date</option><option value="price">Cheapest first</option><option value="name">A to Z</option></select>
+    </div>
+    <div class="chips" id="listchips" role="group" aria-label="Kind of show"></div>
+    <div id="rows"></div>
+    <p class="fine foot" id="note"></p>
+  </section>
+
+  <section id="keeps" class="view" hidden></section>
+  <section id="duel" class="view" hidden></section>
+  <section id="won" class="view" hidden></section>
+</main>
+
+<dialog id="sheet" aria-label="Show details"></dialog>
+<div id="toast" role="status"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script src="shows.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
