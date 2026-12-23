@@ -24,23 +24,25 @@ const uniqDays = s => s.dates.filter((d, i, a) => a.findIndex(x => x.slice(0, 10
 const shows = SHOWS.map(s => ({ ...s, dates: s.dates.filter(d => d.slice(0, 10) >= today) })).filter(s => s.dates.length);
 const byId = Object.fromEntries(shows.map(s => [s.id, s]));
 
-const FILTERS = [
-  ['all', 'Everything', () => true],
-  ['big', 'Stadiums & arenas', s => /Stadium|Arena/.test(VENUES[s.venue].kind)],
-  ['out', 'Outdoors', s => VENUES[s.venue].out],
-  ['pop', 'Pop'], ['rock', 'Rock'], ['soul', 'R&B, soul & rap'], ['throwback', 'Throwbacks'],
-  ['country', 'Country & folk'], ['latin', 'Latin'], ['dance', 'Dance'],
-  ['orchestra', 'Orchestras']
-].map(([k, label, test]) => ({ k, label, test: test || (s => s.styles.includes(k)) }));
-const passes = (s, k) => FILTERS.find(f => f.k === k).test(s);
+// Filters: any choice within a group matches, and every group has to match.
+const GROUPS = [
+  { k: 'venue', label: 'Venue', opts: ['DC', 'MD', 'VA'].flatMap(x => Object.keys(VENUES).filter(v => VENUES[v].place.endsWith(x)).map(v => [v, VENUES[v].name, s => s.venue === v])) },
+  { k: 'style', label: 'Music', opts: [['pop', 'Pop'], ['rock', 'Rock'], ['soul', 'R&B, soul & rap'], ['throwback', 'Throwbacks'], ['country', 'Country & folk'], ['latin', 'Latin'], ['dance', 'Dance'], ['orchestra', 'Orchestras']].map(([k, l]) => [k, l, s => s.styles.includes(k)]) },
+  { k: 'month', label: 'Month', opts: [...new Set(shows.flatMap(s => s.dates.map(d => d.slice(0, 7))))].sort().map(m => [m, fmt(m + '-01', { month: 'short' }), s => s.dates.some(d => d.startsWith(m))]) },
+  { k: 'size', label: 'Setting', opts: [['big', 'Stadiums & arenas', s => /Stadium|Arena/.test(VENUES[s.venue].kind)], ['out', 'Outdoors', s => VENUES[s.venue].out], ['hall', 'Halls & theaters', s => /hall|Theater/.test(VENUES[s.venue].kind)]] },
+  { k: 'price', label: 'Price from', opts: [['a', 'Under $75', s => s.price && s.price < 75], ['b', '$75 to $125', s => s.price >= 75 && s.price <= 125], ['c', 'Over $125', s => s.price > 125]] }
+].map(g => ({ ...g, opts: g.opts.map(([k, label, test]) => ({ k, label, test })).filter(o => shows.some(o.test)) }));
+const passes = (s, skip) => GROUPS.every(g => g.k === skip || !st.f[g.k]?.length || g.opts.some(o => st.f[g.k].includes(o.k) && o.test(s)));
+const chosen = () => GROUPS.flatMap(g => g.opts.filter(o => st.f[g.k]?.includes(o.k)).map(o => ({ g, o })));
 
 // ---------- Saved state ----------
 const KEY = 'pick-a-show';
-let st = { keeps: [], passed: [], pick: null, seed: Math.floor(Math.random() * 1e6), filter: 'all', started: false };
+let st = { keeps: [], passed: [], pick: null, seed: Math.floor(Math.random() * 1e6), f: {}, started: false };
 try { Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
 st.keeps = st.keeps.filter(id => byId[id]);
 if (st.pick && !byId[st.pick.id]) st.pick = null;
-if (!FILTERS.some(f => f.k === st.filter)) st.filter = 'all';
+delete st.filter;
+st.f = Object.fromEntries(GROUPS.map(g => [g.k, (st.f?.[g.k] || []).filter(k => g.opts.some(o => o.k === k))]));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} badge(); };
 function badge(pop) {
   const b = $('#count');
@@ -58,7 +60,7 @@ function setKeep(id, on) {
 // A shuffle that stays put for this visitor, biggest acts first.
 const rnd = s => { let h = st.seed; for (const c of s.id) h = Math.imul(h ^ c.charCodeAt(0), 2654435761) >>> 0; return (h ^ h >>> 15) >>> 0; };
 const order = [...shows].sort((a, b) => b.big - a.big || rnd(a) - rnd(b));
-const queue = () => order.filter(s => passes(s, st.filter) && !isKept(s.id) && !st.passed.includes(s.id));
+const queue = () => order.filter(s => passes(s) && !isKept(s.id) && !st.passed.includes(s.id));
 
 // ---------- Posters ----------
 function poster(s, extra = '', cost = true) {
@@ -188,22 +190,16 @@ sheet.addEventListener('close', () => { if (!radio) stop(); if (view !== 'won') 
 let history = [];
 const deck = $('#deck');
 const top_ = () => deck.querySelector('.poster:last-child');
-const chipRow = active => FILTERS.map(f => ({ f, n: shows.filter(f.test).length })).filter(x => x.n)
-  .map(({ f }) => `<button type="button" data-filter="${f.k}" aria-pressed="${f.k === active}">${esc(f.label)}</button>`).join('');
 const card = s => poster(s, `<b class="stamp yes">Keep</b><b class="stamp no">Pass</b>${s.deezer ? `<button class="play" type="button" data-play="${s.id}"></button>` : ''}`);
 
-function drawFlip() {
-  const chips = $('#flipchips'), x = chips.scrollLeft;
-  chips.innerHTML = chipRow(st.filter); chips.scrollLeft = x;
-  drawDeck();
-}
+function drawFlip() { filterButtons(); drawDeck(); }
 function drawDeck() {
   const q = queue();
   const ids = q.slice(0, 3).map(s => s.id).reverse();
   if (!q.length) {
-    deck.innerHTML = `<div class="empty"><h2>That's every poster${st.filter === 'all' ? '' : ' in this pile'}</h2>
+    deck.innerHTML = `<div class="empty"><h2>That's every poster${chosen().length ? ' that fits your filters' : ''}</h2>
       ${st.keeps.length ? '<button class="btn big" type="button" data-go="keeps">See your keeps</button>' : ''}
-      ${st.filter === 'all' ? '' : '<button class="btn alt" type="button" data-filter="all">Flip everything</button>'}
+      ${chosen().length ? '<button class="btn alt" type="button" data-clear>Clear the filters</button>' : ''}
       <button class="link" type="button" data-again>Bring back the ones you passed</button></div>`;
   } else {
     // Reuse cards already in the pile so photos never flash.
@@ -250,7 +246,7 @@ function undo() {
   const h = history.pop(); if (!h) return;
   setKeep(h.id, false);
   // Put it back on top, even if the filter has changed since.
-  if (!passes(byId[h.id], st.filter)) { st.filter = 'all'; }
+  if (!passes(byId[h.id])) clearFilters();
   const i = order.indexOf(byId[h.id]); order.unshift(...order.splice(i, 1));
   drawFlip();
   if (radio) play(byId[h.id]); else stop();
@@ -287,7 +283,7 @@ $('#keep').onclick = () => decide(true);
 $('#undo').onclick = undo;
 $('#info').onclick = () => { const el = top_(); if (el) openSheet(byId[el.dataset.id]); };
 addEventListener('keydown', e => {
-  if (view !== 'flip' || sheet.open || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (view !== 'flip' || sheet.open || fbox.open || e.metaKey || e.ctrlKey || e.altKey) return;
   if (e.key === 'ArrowRight') decide(true);
   else if (e.key === 'ArrowLeft') decide(false);
   else if (e.key === 'ArrowUp') $('#info').onclick();
@@ -296,14 +292,52 @@ addEventListener('keydown', e => {
   e.preventDefault();
 });
 
+// ---------- Filters ----------
+const fbox = $('#filters');
+const SLIDERS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg>';
+function filterButtons() {
+  const c = chosen();
+  for (const b of document.querySelectorAll('.filter')) {
+    b.classList.toggle('on', c.length > 0);
+    b.innerHTML = SLIDERS + '<span>' + (!c.length ? 'Filter' : view === 'flip' ? esc(c.slice(0, 2).map(x => x.o.label).join(', ')) + (c.length > 2 ? ` +${c.length - 2}` : '') : 'Filter') + '</span>' + (c.length && view !== 'flip' ? `<b>${c.length}</b>` : '');
+    b.setAttribute('aria-label', c.length ? `Filters, ${c.length} on` : 'Filters');
+  }
+  $('#active').innerHTML = c.map(({ g, o }) => `<button type="button" data-g="${g.k}" data-o="${o.k}" aria-label="Remove ${esc(o.label)}">${esc(o.label)}${CROSS}</button>`).join('') + (c.length > 1 ? '<button class="link" type="button" data-clear>Clear all</button>' : '');
+}
+function openFilters() {
+  fbox.innerHTML = `<div class="fhead"><h2 id="ftitle">Filter</h2><button class="round x" type="button" data-fclose aria-label="Close">${CROSS}</button></div>
+    <div class="fbody">${GROUPS.map(g => `<fieldset><legend>${g.label}</legend><div class="opts">${g.opts.map(o => `<button type="button" data-g="${g.k}" data-o="${o.k}">${esc(o.label)} <i></i></button>`).join('')}</div></fieldset>`).join('')}</div>
+    <div class="ffoot"><button class="link" type="button" data-clear>Clear all</button><button class="btn" type="button" data-fclose id="fdone"></button></div>`;
+  paintFilters(); fbox.showModal(); fbox.querySelector('.fbody').scrollTop = 0;
+}
+// Each number is what tapping that option would show, given the other groups.
+function paintFilters() {
+  for (const b of fbox.querySelectorAll('[data-o]')) {
+    const g = GROUPS.find(g => g.k === b.dataset.g), o = g.opts.find(o => o.k === b.dataset.o);
+    const n = shows.filter(s => o.test(s) && passes(s, g.k)).length, on = st.f[g.k].includes(o.k);
+    b.setAttribute('aria-pressed', on); b.classList.toggle('none', !n && !on); b.lastElementChild.textContent = n;
+  }
+  const n = shows.filter(s => passes(s)).length;
+  $('#fdone').textContent = n ? `See ${n} show${n === 1 ? '' : 's'}` : 'No shows match';
+  fbox.querySelector('[data-clear]').style.visibility = chosen().length ? '' : 'hidden';
+}
+function clearFilters() { for (const g of GROUPS) st.f[g.k] = []; save(); }
+function toggleFilter(g, o) {
+  st.f[g] = st.f[g].includes(o) ? st.f[g].filter(x => x !== o) : [...st.f[g], o];
+  save(); fbox.open ? paintFilters() : render();
+}
+fbox.addEventListener('click', e => { if (e.target === fbox) fbox.close(); });
+fbox.addEventListener('close', () => {
+  const before = top_()?.dataset.id; render();
+  if (view === 'flip' && top_()?.dataset.id !== before) { const n = queue()[0]; if (radio && n?.deezer) play(n); else stop(); }
+});
+
 // ---------- All shows ----------
-let listFilter = 'all';
 const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function drawList() {
-  const chips = $('#listchips'), x = chips.scrollLeft;
-  chips.innerHTML = chipRow(listFilter); chips.scrollLeft = x;
+  filterButtons();
   const q = plain($('#q').value.trim()), sort = $('#sort').value;
-  const found = shows.filter(s => passes(s, listFilter) && (!q || plain([s.name, s.support, s.tour, VENUES[s.venue].name, VENUES[s.venue].place].join(' ')).includes(q)));
+  const found = shows.filter(s => passes(s) && (!q || plain([s.name, s.support, s.tour, VENUES[s.venue].name, VENUES[s.venue].place].join(' ')).includes(q)));
   const cmp = { date: (a, b) => a.dates[0].localeCompare(b.dates[0]), price: (a, b) => (a.price ?? 1e9) - (b.price ?? 1e9), name: (a, b) => a.name.localeCompare(b.name) }[sort];
   found.sort(cmp);
   const row = s => `<div class="row g-${s.styles[0]}"><button class="open" type="button" data-open="${s.id}">
@@ -311,7 +345,7 @@ function drawList() {
       <span class="t"><b>${esc(s.name)}</b><span>${esc(VENUES[s.venue].name)}${uniqDays(s).length > 1 ? ', ' + uniqDays(s).length + ' days' : ''}</span>${s.price ? `<span>From about $${s.price}</span>` : ''}</span></button>
       <button class="heart" type="button" data-heart="${s.id}" aria-pressed="${isKept(s.id)}" aria-label="Keep ${esc(s.name)}">${HEART}</button></div>`;
   let html = '';
-  if (!found.length) html = '<p class="lead">No shows match that. Try a different search or kind.</p>';
+  if (!found.length) html = '<p class="lead">No shows match that.</p><button class="btn alt" type="button" data-clear>Clear search and filters</button>';
   else if (sort === 'date') {
     const groups = {};
     for (const s of found) (groups[s.dates[0].slice(0, 7)] ||= []).push(s);
@@ -400,7 +434,7 @@ function drawWon() {
 function confetti() {
   if (calm) return;
   const c = $('#confetti'), x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight;
-  const cols = ['#ff5fa8', '#ff8f2e', '#ffe12e', '#3fc6ff', '#a5e34a', '#131313'];
+  const cols = ['#e8202e', '#ff5fa8', '#ffe12e', '#12804f', '#a5e34a', '#ffffff'];
   const bits = Array.from({ length: 150 }, (_, i) => ({ x: W / 2 + (Math.random() - .5) * 200, y: H * .6, vx: (Math.random() - .5) * 17, vy: -Math.random() * 19 - 6, r: Math.random() * 6, w: 7 + Math.random() * 8, c: cols[i % 6] }));
   const t0 = performance.now(); let last = t0;
   (function f(t) {
@@ -408,6 +442,25 @@ function confetti() {
     for (const b of bits) { b.vy += .45 * k; b.vx *= .99; b.x += b.vx * k; b.y += b.vy * k; b.r += .15 * k; x.save(); x.translate(b.x, b.y); x.rotate(b.r); x.scale(1, Math.cos(b.r * 2)); x.fillStyle = b.c; x.fillRect(-b.w / 2, -b.w / 3, b.w, b.w / 1.5); x.restore(); }
     if (t - t0 < 3500) requestAnimationFrame(f); else x.clearRect(0, 0, W, H);
   })(t0);
+}
+
+// Snow on the opening page only.
+let snowing = false;
+function snow() {
+  if (calm || snowing) return; snowing = true;
+  const c = $('#confetti'), x = c.getContext('2d');
+  let W, H, last = performance.now();
+  const size = () => { W = c.width = innerWidth; H = c.height = innerHeight; };
+  size();
+  const flakes = Array.from({ length: Math.min(90, W / 8) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1.2 + Math.random() * 2.8, p: Math.random() * 6 }));
+  (function f(t) {
+    if (view !== 'intro') { snowing = false; x.clearRect(0, 0, W, H); return; }
+    if (W !== innerWidth || H !== innerHeight) size();
+    const k = Math.min(3, Math.max(0, (t - last) / 16.7)); last = t;
+    x.clearRect(0, 0, W, H); x.fillStyle = '#fff'; x.beginPath();
+    for (const b of flakes) { b.y += b.r * .32 * k; b.p += .012 * k; b.x += Math.sin(b.p) * .35 * k; if (b.y > H + 5) { b.y = -5; b.x = Math.random() * W; } x.moveTo(b.x + b.r, b.y); x.arc(b.x, b.y, b.r, 0, 7); }
+    x.fill(); requestAnimationFrame(f);
+  })(last);
 }
 
 // ---------- Getting around ----------
@@ -422,13 +475,17 @@ function go(v) {
   document.body.classList.toggle('bare', v === 'intro');
   for (const b of document.querySelectorAll('.top [data-go]')) b.dataset.go === v || (v === 'duel' || v === 'won') && b.dataset.go === 'keeps' ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
   render(); scrollTo(0, 0);
+  if (v === 'intro') snow();
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.go) go(d.go === 'keeps' && st.pick?.torn && view !== 'won' ? 'won' : d.go);
   else if (b.id === 'home') go('intro');
-  else if (d.filter) { if (view === 'list') { listFilter = d.filter; drawList(); } else { st.filter = d.filter; save(); if (!radio) stop(); drawFlip(); const n = queue()[0]; if (radio && n) play(n); } }
+  else if ('filters' in d) openFilters();
+  else if ('fclose' in d) fbox.close();
+  else if (d.o) toggleFilter(d.g, d.o);
+  else if ('clear' in d) { clearFilters(); if (fbox.open) paintFilters(); else { $('#q').value = ''; render(); } }
   else if (d.play) { if (playing?.id === d.play) { radio = false; stop(); } else { radio = true; play(byId[d.play]); } }
   else if (d.song) { playing?.id === d.song && playing.i === +d.i ? stop() : play(byId[d.song], +d.i); }
   else if (d.open) openSheet(byId[d.open]);
@@ -436,7 +493,7 @@ document.addEventListener('click', async e => {
   else if (d.toggle) { setKeep(d.toggle, !isKept(d.toggle)); sheet.close(); }
   else if (d.heart) { setKeep(d.heart, !isKept(d.heart)); b.setAttribute('aria-pressed', isKept(d.heart)); }
   else if (d.drop) { setKeep(d.drop, false); st.passed.push(d.drop); save(); drawKeeps(); }
-  else if ('again' in d) { const f = shows.filter(s => passes(s, st.filter)).map(s => s.id); st.passed = st.passed.filter(id => !f.includes(id)); history = []; save(); drawFlip(); }
+  else if ('again' in d) { const f = shows.filter(s => passes(s)).map(s => s.id); st.passed = st.passed.filter(id => !f.includes(id)); history = []; save(); drawFlip(); }
   else if ('duel' in d) startDuel();
   else if (d.win) winRound(b);
   else if (d.pick) pick(d.pick, d.date);
@@ -445,8 +502,8 @@ document.addEventListener('click', async e => {
   else if ('copy' in d) { try { await navigator.clipboard.writeText(message().text); toast('Copied. Paste it into a text.'); } catch { toast('Press and hold the message to copy it'); } }
 });
 
-if (TO) { $('#to').hidden = false; $('#to').textContent = 'For ' + TO; }
-$('#introline').textContent = `${shows.length} shows around DC in 2027, from Nationals Park to Merriweather. Your pick${FROM ? ', from ' + FROM : ''}.`;
+$('#tag').innerHTML = '<span>Merry Christmas</span>' + (TO ? `<b>To ${esc(TO)}</b>` : '') + (FROM ? `<b>From ${esc(FROM)}</b>` : '');
+$('#introline').textContent = `${shows.length} shows around DC in 2027, from Nationals Park to Merriweather. Your pick.`;
 $('#note').textContent = `Dates and prices were checked ${fmt(CHECKED, { month: 'long', day: 'numeric', year: 'numeric' })}. Prices are the lowest resale seat found for one ticket, so expect them to move. More 2027 shows will be announced through the spring. Photos and song previews come from Deezer.`;
 badge();
 go(st.pick ? 'won' : st.started ? 'flip' : 'intro');
