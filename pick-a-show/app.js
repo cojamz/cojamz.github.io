@@ -54,7 +54,12 @@ st.keeps = st.keeps.filter(id => byId[id]);
 if (st.pick) st.picks = [{ id: st.pick.id, date: st.pick.date }];
 if (st.v !== 2) { st.v = 2; st.started = false; st.torn = false; }
 delete st.pick; delete st.filter;
-st.picks = st.picks.filter(p => byId[p.id]).map(p => ({ id: p.id, date: byId[p.id].dates.includes(p.date) ? p.date : soleDate(byId[p.id]) }));
+st.picks = st.picks.filter(p => byId[p.id]).map(p => {
+  // Match on the day, since a start time may have been added after the pick was made.
+  const s = byId[p.id];
+  return { id: p.id, date: p.date && (s.dates.find(d => d === p.date) || s.dates.find(d => d.slice(0, 10) === p.date.slice(0, 10))) || soleDate(s) };
+});
+if (!st.picks.length) st.torn = false;
 st.f = Object.fromEntries(GROUPS.map(g => [g.k, (st.f?.[g.k] || []).filter(k => g.opts.some(o => o.k === k))]));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} badge(); };
 function badge(pop) {
@@ -142,7 +147,7 @@ function songs(s) {
 const audio = new Audio();
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 let radio = false, unlocked = false, playing = null, ticket = 0;
-async function play(s, i = 0) {
+async function play(s, i = 0, retry = true) {
   // Phones only allow sound that starts inside a tap, so claim the player before the lookup.
   if (!unlocked) { unlocked = true; audio.src = SILENCE; audio.play().catch(() => {}); }
   const mine = ++ticket;
@@ -152,7 +157,8 @@ async function play(s, i = 0) {
   if (mine !== ticket) return;
   if (!list[i]) { stop(); if (s.deezer) toast("Couldn't load a song just now"); return; }
   playing.title = list[i].title; audio.src = list[i].src;
-  try { await audio.play(); } catch { if (mine === ticket) stop(); return; }
+  // Preview links can expire while the page sits open, so fetch a fresh one before giving up.
+  try { await audio.play(); } catch { if (mine !== ticket) return; delete songCache[s.deezer]; return retry ? play(s, i, false) : stop(); }
   if (mine === ticket) paint();
 }
 function stop() { ticket++; audio.pause(); playing = null; paint(); }
@@ -262,8 +268,10 @@ function decide(keep, from = 0) {
 function undo() {
   const h = history.pop(); if (!h) return;
   setKeep(h.id, false);
-  // Put it back on top, even if the filter has changed since.
+  // Put it back on top, even if the filters or the New York switch have changed since.
+  if (isNyc(byId[h.id])) st.nyc = true;
   if (!passes(byId[h.id])) clearFilters();
+  save();
   const i = order.indexOf(byId[h.id]); order.unshift(...order.splice(i, 1));
   drawFlip();
   if (radio) play(byId[h.id]); else stop();
@@ -290,11 +298,14 @@ function drop(e) {
   const { el, dx, dy = 0, t, on } = drag, speed = Math.abs(dx) / Math.max(1, e.timeStamp - t);
   drag = null; el.classList.remove('drag');
   if (e.type === 'pointerup' && on && (Math.abs(dx) > 90 || (speed > .5 && Math.abs(dx) > 35))) return decide(dx > 0, dy);
-  if (e.type === 'pointerup' && !on && Math.abs(dy) < 8) return openSheet(byId[el.dataset.id]);
+  if (e.type === 'pointerup' && !on && Math.abs(dy) < 8) { tapped = el.dataset.id; return; }
   el.classList.add('move'); el.style.transform = '';
   el.querySelectorAll('.stamp').forEach(b => b.style.opacity = 0);
 }
 addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+// Open on the click, not the pointerup, or the same tap can land on the sheet's close button.
+let tapped = null;
+deck.addEventListener('click', () => { const id = tapped; tapped = null; if (id) openSheet(byId[id]); });
 $('#pass').onclick = () => decide(false);
 $('#keep').onclick = () => decide(true);
 $('#undo').onclick = undo;
@@ -316,7 +327,7 @@ function filterButtons() {
   const c = chosen();
   for (const b of document.querySelectorAll('.filter')) {
     b.classList.toggle('on', c.length > 0);
-    b.innerHTML = SLIDERS + '<span>' + (!c.length ? 'Filter' : view === 'flip' ? esc(c.slice(0, 2).map(x => x.o.label).join(', ')) + (c.length > 2 ? ` +${c.length - 2}` : '') : 'Filter') + '</span>' + (c.length && view !== 'flip' ? `<b>${c.length}</b>` : '');
+    b.innerHTML = SLIDERS + '<span>' + (!c.length ? 'Filter' : view === 'flip' ? esc(c[0].o.label) + (c.length > 1 ? ` +${c.length - 1}` : '') : 'Filter') + '</span>' + (c.length && view !== 'flip' ? `<b>${c.length}</b>` : '');
     b.setAttribute('aria-label', c.length ? `Filters, ${c.length} on` : 'Filters');
   }
   for (const b of document.querySelectorAll('.nyc')) b.setAttribute('aria-checked', st.nyc);
@@ -383,7 +394,7 @@ function drawList() {
       <span class="t"><b>${esc(s.name)}</b><span>${esc(where(VENUES[s.venue]))}${uniqDays(s).length > 1 ? ', ' + uniqDays(s).length + ' days' : ''}</span>${s.price ? `<span>From about $${s.price}</span>` : ''}</span></button>
       <button class="heart" type="button" data-heart="${s.id}" aria-pressed="${isKept(s.id)}" aria-label="Keep ${esc(s.name)}">${HEART}</button></div>`;
   let html = '';
-  if (!found.length) html = '<p class="lead">No shows match that.</p><button class="btn alt" type="button" data-clear>Clear search and filters</button>';
+  if (!found.length) html = `<p class="lead">No shows match that${st.nyc ? '' : ' around DC. New York is switched off'}.</p><button class="btn alt" type="button" data-clear>Clear search and filters</button>`;
   else if (sort === 'date') {
     const groups = {};
     for (const s of found) (groups[s.dates[0].slice(0, 7)] ||= []).push(s);
@@ -469,7 +480,7 @@ function drawWon() {
   const seat = p => {
     const s = byId[p.id];
     return `<div class="seat">${poster({ ...s, dates: p.date && !s.bundle ? [p.date] : s.dates }, st.torn ? '' : `<button class="round off" type="button" data-unpick="${s.id}" aria-label="Remove ${esc(s.name)}">${CROSS}</button>`, false)}
-      ${p.date ? `<p class="tmeta">${days(s, p.date)}<br>${esc(VENUES[s.venue].place)}</p>` : ''}
+      ${p.date ? `<p class="tmeta">${days(s, p.date).replace(/([a-z]) (\d)/g, '$1&nbsp;$2').replace(/ ([AP]M)/g, '&nbsp;$1')}<br>${esc(VENUES[s.venue].place)}</p>` : ''}
       ${!soleDate(s) && !st.torn ? `<button class="${p.date ? 'link' : 'btn'}" type="button" data-when="${s.id}">${p.date ? 'Change date' : 'Choose a date'}</button>` : ''}</div>`;
   };
   const title = st.torn ? (TO ? esc(TO) + ", you're" : "You're") + ' going out' : ['Pick your two', 'One down, one to go', ready ? 'These two?' : 'Nearly there'][n];
@@ -494,7 +505,7 @@ function drawWon() {
 function claim() {
   st.torn = true; save(); confetti();
   if (view !== 'won') return;
-  drawWon(); $('.after').scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+  drawWon(); $('.after .acts').scrollIntoView({ block: 'end', behavior: calm ? 'auto' : 'smooth' });
 }
 function confetti() {
   if (calm) return;
