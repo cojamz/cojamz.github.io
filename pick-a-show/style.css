@@ -71,7 +71,7 @@ main{flex:1;padding-top:22px;display:flex;flex-direction:column;min-height:0}
 .introcta .btn{background:var(--paper);color:var(--pine)}
 .introcta p{max-width:25em;text-wrap:balance}
 @media(max-height:740px){.introcta{gap:6px;padding-top:6px}.introcta .link{display:none}.coupon{padding:58px 20px 16px}.coupon h1{margin:8px 0}}
-@media(max-height:620px){#howto{display:none}}
+@media(max-height:620px){#howto{display:none}.coupon h1{font-size:min(25cqw,6.4vh)}}
 .ribbon i,.ribbon svg,.coupon,.introcta{transition:transform .55s cubic-bezier(.6,0,.8,.4),opacity .5s}
 .open .ribbon i:first-child{transform:translateX(-100%)}.open .ribbon i:nth-child(2){transform:translateX(100%)}
 .open .ribbon svg{transform:translateY(-190px) rotate(-14deg)}
