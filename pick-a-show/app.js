@@ -47,6 +47,11 @@ const LIMIT = 2;
 // The date when there is nothing to choose: a single night, or one ticket that covers every day.
 function soleDate(s) { return s.dates.length === 1 || s.bundle ? s.dates[0] : null; }
 const KEY = 'pick-a-show';
+// Opening /pick-a-show/?fresh clears this browser's keeps and picks, then drops the word so a reload doesn't clear them again.
+if (new URLSearchParams(location.search).has('fresh')) {
+  try { localStorage.removeItem(KEY); } catch {}
+  window.history.replaceState(null, '', location.pathname + location.hash);
+}
 let st = { keeps: [], passed: [], picks: [], torn: false, nyc: false, seed: Math.floor(Math.random() * 1e6), f: {}, started: false };
 try { Object.assign(st, JSON.parse(localStorage.getItem(KEY)) || {}); } catch {}
 st.keeps = st.keeps.filter(id => byId[id]);
