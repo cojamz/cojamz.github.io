@@ -161,7 +161,7 @@ function facts(s, actions) {
     <dl><dt>When</dt><dd>${s.dates.map(d => longDate(d) + (time(d) ? ', ' + time(d) : '')).join('<br>')}</dd>
     <dt>Where</dt><dd>${esc(v.name)}<small>${v.kind}, ${esc(v.place)}</small></dd>
     ${s.support ? `<dt>With</dt><dd>${esc(s.support)}</dd>` : ''}
-    <dt>Price</dt><dd>${s.price ? 'From about $' + s.price : 'Not known yet'}<small>${esc(s.priceNote || 'Lowest resale seat seen in December. It will move.')}</small></dd></dl>
+    <dt>Price</dt><dd>${s.price ? 'From about $' + s.price : 'Not known yet'}<small>${esc(s.priceNote || `Lowest resale seat seen by ${fmt(CHECKED, { month: 'long', day: 'numeric' })}. It will move.`)}</small></dd></dl>
     <div class="songs" data-songs="${s.id}"></div>
     <div class="acts">${actions}</div></div>`;
 }
@@ -447,6 +447,6 @@ document.addEventListener('click', async e => {
 
 if (TO) { $('#to').hidden = false; $('#to').textContent = 'For ' + TO; }
 $('#introline').textContent = `${shows.length} shows around DC in 2027, from Nationals Park to Merriweather. Your pick${FROM ? ', from ' + FROM : ''}.`;
-$('#note').textContent = `Dates and prices were checked ${fmt(CHECKED, { month: 'long', day: 'numeric', year: 'numeric' })}. Prices are the lowest resale seat seen that week for one ticket, so expect them to move. More 2027 shows will be announced through the spring. Photos and song previews come from Deezer.`;
+$('#note').textContent = `Dates and prices were checked ${fmt(CHECKED, { month: 'long', day: 'numeric', year: 'numeric' })}. Prices are the lowest resale seat found for one ticket, so expect them to move. More 2027 shows will be announced through the spring. Photos and song previews come from Deezer.`;
 badge();
 go(st.pick ? 'won' : st.started ? 'flip' : 'intro');
