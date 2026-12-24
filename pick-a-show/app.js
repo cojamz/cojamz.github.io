@@ -89,12 +89,18 @@ const order = [...shows].sort((a, b) => b.big - a.big || rnd(a) - rnd(b));
 const queue = () => order.filter(s => (st.nyc || !isNyc(s)) && passes(s) && !isKept(s.id) && !st.passed.includes(s.id));
 
 // ---------- Posters ----------
+// Photos come from Wikimedia Commons (photos.js), then Deezer. If neither loads, the poster shows a drawn speaker.
+const photos = s => [PHOTOS[s.deezer]?.[0], s.photo && `https://cdn-images.dzcdn.net/images/artist/${s.photo}/500x500-000000-80-0-0.jpg`].filter(Boolean);
+function photo(s) {
+  const [src, alt] = photos(s);
+  return src ? `<img alt="" draggable="false" src="${src}"${alt ? ` data-alt="${alt}"` : ''}>` : `<div class="noimg">${SPEAKER}</div>`;
+}
 function poster(s, extra = '', cost = true) {
   const days = uniqDays(s), d = days[0], last = days[days.length - 1];
   const dd = days.length === 1 ? dayNum(d) : month(d) === month(last) ? dayNum(d) + '–' + dayNum(last) : dayNum(d) + '+';
   const v = VENUES[s.venue];
   return `<div class="poster g-${s.styles[0]}" data-id="${s.id}">
-    <div class="pic">${s.photo ? `<img alt="" draggable="false" src="https://cdn-images.dzcdn.net/images/artist/${s.photo}/500x500-000000-80-0-0.jpg" data-alt="https://api.deezer.com/artist/${s.deezer}/image?size=big">` : `<div class="noimg">${SPEAKER}</div>`}
+    <div class="pic">${photo(s)}
       <div class="when">${days.length === 1 ? dayName(d) : month(d)}<b>${dd}</b>${days.length === 1 ? month(d) : days.length + ' days'}</div>
       ${cost && s.price ? `<div class="cost"><small>about</small>$${s.price}</div>` : ''}${extra}
     </div>
@@ -102,7 +108,7 @@ function poster(s, extra = '', cost = true) {
     <div class="band">${esc(v.name)}<span>${!s.support ? esc(v.place) : (v.nyc ? esc(city(v)) + ', ' : '') + 'with ' + esc(s.support)}</span></div>
   </div>`;
 }
-// Photos are only decoration: if Deezer moved one, try its lookup address, then fall back to plain ink.
+// Photos are only decoration, so a missing one never leaves a hole.
 document.addEventListener('error', e => {
   const i = e.target;
   if (i.tagName !== 'IMG') return;
@@ -578,6 +584,6 @@ document.addEventListener('click', async e => {
 $('#names').innerHTML = [TO && `for ${esc(TO)}`, FROM && `from ${esc(FROM)}`].filter(Boolean).join(', ');
 $('#introline').textContent = `Two tickets to each. Bring ${FROM ? FROM + ', or bring whoever' : 'whoever'} you like.`;
 $('#howto').textContent = `Flip through ${shows.filter(s => !isNyc(s)).length} shows around DC in 2027 and pick your two.`;
-$('#note').textContent = `Dates and prices were checked ${fmt(CHECKED, { month: 'long', day: 'numeric', year: 'numeric' })}. Prices are the lowest resale seat found for one ticket, so expect them to move. Shows and prices are updated several times a day. Photos and song previews come from Deezer.`;
+$('#note').innerHTML = `Dates and prices were checked ${fmt(CHECKED, { month: 'long', day: 'numeric', year: 'numeric' })}. Prices are the lowest resale seat found for one ticket, so expect them to move. Shows and prices are updated several times a day. Song previews come from Deezer and photos from Wikimedia Commons (<a href="credits.html">photo credits</a>).`;
 badge();
 go(!st.started ? 'intro' : st.torn || st.picks.length === LIMIT ? 'won' : 'flip');

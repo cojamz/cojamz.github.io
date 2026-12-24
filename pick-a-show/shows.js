@@ -4,6 +4,8 @@
 //          venue key, styles, big act?, lowest resale price seen in USD (null = unknown), support, tour, ticket page,
 //          price note (only when one ticket covers every date)
 //
+// The photo people see comes from photos.js, by Deezer artist id. Add a row there for a new artist too.
+//
 // Dates come from venue and listing pages, prices from resale trackers, both read on CHECKED.
 // Shows drop off the site by themselves once their last date has passed.
 

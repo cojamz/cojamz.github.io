@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f3d2e">
+<title>Photo credits</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Playfair+Display:ital,wght@1,500&family=Barlow:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css?v=8">
+</head>
+<body>
+<main class="credits">
+  <p><a href="./">Back to the shows</a></p>
+  <h1>Photo credits</h1>
+  <p>Every photo comes from Wikimedia Commons under the licence shown. Photos appear cropped and in a single color.</p>
+  <ul id="credits"></ul>
+</main>
+<script src="shows.js?v=8"></script>
+<script src="photos.js?v=1"></script>
+<script>
+const LICENCES = { 'CC0': 'https://creativecommons.org/publicdomain/zero/1.0/' };
+const licence = l => LICENCES[l] || (l.startsWith('CC ') && `https://creativecommons.org/licenses/${l.slice(3).toLowerCase().replace(' ', '/')}/`);
+const page = u => 'https://commons.wikimedia.org/wiki/File:' + u.split('/commons/')[1].split('/')[u.includes('/thumb/') ? 3 : 2];
+const link = (href, text) => Object.assign(document.createElement('a'), { href, textContent: text });
+const seen = new Set();
+for (const s of [...SHOWS].sort((a, b) => a.name.localeCompare(b.name))) {
+  const p = PHOTOS[s.deezer];
+  if (!p || seen.has(s.deezer)) continue;
+  seen.add(s.deezer);
+  const li = document.createElement('li'), l = licence(p[2]);
+  li.append(link(page(p[0]), s.name), `, by ${p[1]}, `, l ? link(l, p[2]) : p[2].toLowerCase());
+  document.querySelector('#credits').append(li);
+}
+</script>
+</body>
+</html>
