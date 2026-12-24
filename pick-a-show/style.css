@@ -303,3 +303,10 @@ h2,.view>p,.after>p:not(.msg),.facts dd small{text-wrap:balance}
   #sheet:has(.ask){width:460px}
   #sheet .in.ask{display:block;padding:24px}
 }
+
+/* Photo credits page */
+.credits{width:min(680px,100% - 40px);margin:0 auto;padding:32px 0 64px}
+.credits h1{font:400 40px/1.1 var(--head);text-transform:uppercase;margin:20px 0 12px}
+.credits a,#note a{color:inherit}
+.credits ul{list-style:none;margin:24px 0 0;padding:0}
+.credits li{padding:9px 0;border-top:1px solid #ffffff26;overflow-wrap:anywhere}
