@@ -2,7 +2,7 @@
 //
 // Deezer artist id: [image address (500 pixels wide), photographer, licence]
 // The licences ask for credit, which credits.html gives by reading this file.
-// An artist with no row here falls back to the Deezer photo in shows.js, then to a drawn speaker.
+// An artist with no row here falls back to the Deezer photo in shows.js, then to a drawing from art.js.
 
 const PHOTOS = {
   89: ['https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/2023_Rock_im_Park_-_Papa_Roach_-_Jacoby_Shaddix_-_by_2eight_-_ZSC2371.jpg/500px-2023_Rock_im_Park_-_Papa_Roach_-_Jacoby_Shaddix_-_by_2eight_-_ZSC2371.jpg', 'Stefan Brending (2eight)', 'CC BY-SA 4.0'], // Papa Roach

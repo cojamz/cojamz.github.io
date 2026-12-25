@@ -128,8 +128,7 @@ legend{padding:0 0 8px;font-weight:700;color:var(--soft)}
 .poster .pic{position:relative;overflow:hidden}
 .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%;filter:grayscale(1) contrast(1.15) brightness(1.5);mix-blend-mode:multiply;-webkit-user-drag:none;pointer-events:none;-webkit-mask:linear-gradient(#000 82%,#0000);mask:linear-gradient(#000 82%,#0000)}
 .poster .pic::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#0005 0 24%,#0000 28%) 0 0/4px 4px;-webkit-mask:linear-gradient(#0000 30%,#000 100%);mask:linear-gradient(#0000 30%,#000 100%);opacity:.5}
-.poster .noimg{position:absolute;inset:0;display:grid;place-items:center}
-.poster .noimg svg{width:56%;height:auto;stroke-width:1}
+.poster .drawn{--cut:#fff;position:absolute;inset:0;width:100%;height:100%;color:#16110f;fill:currentColor;stroke:none;-webkit-mask:linear-gradient(#000 82%,#0000);mask:linear-gradient(#000 82%,#0000)}
 .poster .when{position:absolute;z-index:2;top:0;left:5cqw;background:var(--ink);color:#fff;padding:4cqw 3.5cqw 2.5cqw;text-align:center;font:400 6cqw/1.05 var(--head);text-transform:uppercase}
 .poster .when b{display:block;font-weight:400;font-size:15cqw;line-height:1}
 .poster .cost{position:absolute;z-index:2;top:4cqw;right:4cqw;width:25cqw;height:25cqw;display:grid;place-content:center;text-align:center;font:400 9cqw/1 var(--head);transform:rotate(9deg)}

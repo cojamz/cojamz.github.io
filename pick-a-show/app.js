@@ -10,7 +10,6 @@ const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M1
 const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M6 3l15 9-15 9z"/></svg>';
 const EQ = '<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>';
-const SPEAKER = '<svg viewBox="0 0 100 100"><rect x="22" y="6" width="56" height="88" rx="4"/><circle cx="50" cy="30" r="11"/><circle cx="50" cy="66" r="20"/><circle cx="50" cy="66" r="7"/></svg>';
 
 // ---------- Shows ----------
 const now = new Date();
@@ -89,11 +88,11 @@ const order = [...shows].sort((a, b) => b.big - a.big || rnd(a) - rnd(b));
 const queue = () => order.filter(s => (st.nyc || !isNyc(s)) && passes(s) && !isKept(s.id) && !st.passed.includes(s.id));
 
 // ---------- Posters ----------
-// Photos come from Wikimedia Commons (photos.js), then Deezer. If neither loads, the poster shows a drawn speaker.
+// Photos come from Wikimedia Commons (photos.js), then Deezer. If neither loads, the poster shows a drawing (art.js).
 const photos = s => [PHOTOS[s.deezer]?.[0], s.photo && `https://cdn-images.dzcdn.net/images/artist/${s.photo}/500x500-000000-80-0-0.jpg`].filter(Boolean);
 function photo(s) {
   const [src, alt] = photos(s);
-  return src ? `<img alt="" draggable="false" src="${src}"${alt ? ` data-alt="${alt}"` : ''}>` : `<div class="noimg">${SPEAKER}</div>`;
+  return src ? `<img alt="" draggable="false" src="${src}"${alt ? ` data-alt="${alt}"` : ''}>` : artFor(s);
 }
 function poster(s, extra = '', cost = true) {
   const days = uniqDays(s), d = days[0], last = days[days.length - 1];
@@ -108,12 +107,15 @@ function poster(s, extra = '', cost = true) {
     <div class="band">${esc(v.name)}<span>${!s.support ? esc(v.place) : (v.nyc ? esc(city(v)) + ', ' : '') + 'with ' + esc(s.support)}</span></div>
   </div>`;
 }
-// Photos are only decoration, so a missing one never leaves a hole.
+// Photos come from another site, so try a failed one again before moving on. A missing one never leaves a hole.
 document.addEventListener('error', e => {
   const i = e.target;
   if (i.tagName !== 'IMG') return;
-  if (i.dataset.alt) { i.src = i.dataset.alt; delete i.dataset.alt; }
-  else i.outerHTML = `<div class="noimg">${SPEAKER}</div>`;
+  if (/wikimedia/.test(i.src) && !i.dataset.again) {
+    i.dataset.again = 1;
+    setTimeout(() => { i.src += '?again'; }, 800);
+  } else if (i.dataset.alt) { i.src = i.dataset.alt; delete i.dataset.alt; }
+  else i.outerHTML = artFor(byId[i.closest('.poster').dataset.id]);
 }, true);
 
 // Set each name as large as its box allows.
