@@ -55,6 +55,7 @@ const PHOTOS = {
   4479: ['https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Goyas_2025_-_Alejandro_Sanz_%28cropped%29.jpg/500px-Goyas_2025_-_Alejandro_Sanz_%28cropped%29.jpg', 'Pedro J Pacheco', 'CC BY-SA 4.0'], // Alejandro Sanz
   4611: ['https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Dropkick_Murphys_-_Ken_Casey_-_Nova_Rock_-_2016-06-11-14-03-24.jpg/500px-Dropkick_Murphys_-_Ken_Casey_-_Nova_Rock_-_2016-06-11-14-03-24.jpg', 'Biha', 'CC BY-SA 4.0'], // Dropkick Murphys
   4938: ['https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Ricardo_Arjona_en_Vi%C3%B1a_del_Mar_2010.jpg/500px-Ricardo_Arjona_en_Vi%C3%B1a_del_Mar_2010.jpg', 'Mireya Peters Martínez', 'CC BY 2.0'], // Ricardo Arjona
+  6123: ['https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Luis_Miguel_%283x4_cropped%29.jpg/500px-Luis_Miguel_%283x4_cropped%29.jpg', 'Julio Enriquez', 'CC BY 2.0'], // Luis Miguel
   6326: ['https://upload.wikimedia.org/wikipedia/commons/6/6b/LTG_Vereen_Hosts_R%26B_singer_Keith_Sweat_%281%29_%28cropped%29.jpg', 'Christopher Kaufmann', 'Public domain'], // Keith Sweat
   8237: ['https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0c/Uso-show-mary-chapin-carpenter-pentagon-gov-crop.jpg/500px-Uso-show-mary-chapin-carpenter-pentagon-gov-crop.jpg', 'U.S. Department of Defense', 'Public domain'], // Mary Chapin Carpenter
   8388: ['https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f4/Dr_Dog_Coachella_2009.jpg/500px-Dr_Dog_Coachella_2009.jpg', 'Cody Peterson', 'CC BY-SA 3.0'], // Dr. Dog
