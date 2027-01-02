@@ -70,7 +70,7 @@ import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.1
 import {getDatabase,ref,onValue,push,set,update,remove} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 const CONFIG={apiKey:"AIzaSyB0c0iUOG3llUzLd9FhQ6Qc1qCB0DoajVw",authDomain:"cornycolonies.firebaseapp.com",databaseURL:"https://cornycolonies-default-rtdb.firebaseio.com",projectId:"cornycolonies"};
 const $=i=>document.getElementById(i),F=$("form").elements,LISTS=[["party","For the party"],["other","Other"]],PRI=["High","Medium","Low"];
-let db,base,rows=[],edit=null,tid,loaded=false;const els=new Map;
+let filled=false,db,base,rows=[],edit=null,tid,loaded=false;const els=new Map;
 const at=id=>ref(db,base+"/"+id);
 const msg=t=>{$("msg").textContent=t;$("msg").hidden=!t};
 const toast=(t,undo)=>{$("toast").firstChild.textContent=t;$("undo").hidden=!undo;$("undo").onclick=()=>{$("toast").hidden=true;undo()};$("toast").hidden=false;clearTimeout(tid);tid=setTimeout(()=>$("toast").hidden=true,7000)};
@@ -103,11 +103,15 @@ $("fb").onclick=()=>$("fdlg").showModal();$("fno").onclick=()=>$("fdlg").close()
 $("fform").onsubmit=e=>{e.preventDefault();const text=$("ftext").value.trim();if(!text)return $("ftext").focus();
 set(push(ref(db,base.replace(/items$/,"feedback"))),{text,n:Date.now()}).then(()=>{$("ftext").value="";toast("Sent. Thanks!")},()=>toast("That didn’t send. Try again."));$("fdlg").close()};
 addEventListener("hashchange",()=>location.reload());
-const key=location.hash.slice(1);
+// A first-time link is #secret.tasks, where tasks is base64url of "1pTask" lines (priority, p or o for the list, text).
+// It fills an empty list once, then the address becomes the plain link.
+const [key,first]=location.hash.slice(1).split(".");
+const fill=()=>{const t=new TextDecoder().decode(Uint8Array.from(atob(first.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)));
+t.split("\n").forEach((l,i)=>save(set(at("t"+String(i+1).padStart(2,"0")),{task:l.slice(2),list:l[1]==="o"?"other":"party",pri:+l[0],done:false,n:i+1})))};
 if(!/^[A-Za-z0-9]{24,}$/.test(key))msg("This list is private. Open it with the full link you were sent.");
 else try{const app=initializeApp(CONFIG),slow=setTimeout(()=>loaded||msg("Still connecting. Check your internet connection."),10000);
 await signInAnonymously(getAuth(app));db=getDatabase(app);base="v3rooms/"+key+"/items";
-onValue(ref(db,base),s=>{loaded=true;clearTimeout(slow);rows=Object.entries(s.val()||{}).map(([id,d])=>({...d,id})).sort((a,b)=>a.n-b.n);
+onValue(ref(db,base),s=>{loaded=true;if(first&&!filled){filled=true;history.replaceState(null,"","#"+key);if(!s.exists())setTimeout(fill)}clearTimeout(slow);rows=Object.entries(s.val()||{}).map(([id,d])=>({...d,id})).sort((a,b)=>a.n-b.n);
 msg("");$("main").hidden=$("add").hidden=$("share").hidden=false;draw()},()=>msg("The list can’t load. Reload the page to try again."));
 onValue(ref(db,"v3rooms/"+key+"/feedback"),s=>{const f=Object.entries(s.val()||{}).sort((a,b)=>a[1].n-b[1].n);$("reqs").hidden=!f.length;
 $("reqs").lastChild.replaceChildren(...f.map(([id,d])=>{const li=document.createElement("li"),t=document.createElement("span"),b=document.createElement("button");t.textContent=d.text;b.className="e";b.textContent="Remove";b.style.minHeight="44px";
