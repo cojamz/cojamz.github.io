@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party checklist</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141414);--ink:light-dark(#161616,#f2f2f2);--soft:light-dark(#6b6b6b,#a3a3a3);--line:light-dark(#e9e9e9,#2c2c2c);--acc:light-dark(#161616,#f2f2f2);--tick:var(--bg);--p1:light-dark(#d33a2c,#ff7a6b);--p2:light-dark(#a86400,#f0b04a);--p3:light-dark(#747474,#9a9a9a)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{padding-top:28px}
+header div{max-width:1000px;margin:auto;padding:0 20px;display:flex;align-items:center;gap:12px}
+h1{flex:1;font-size:30px;letter-spacing:-.02em;line-height:1.05;font-weight:600;margin:0}
+header button{min-height:44px;padding:0;border:0;background:none;color:var(--soft);font-size:15px;white-space:nowrap}
+main{max-width:1000px;margin:auto;padding:0 20px 32px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0 48px;align-items:start}
+#msg{max-width:1000px;margin:auto;padding:20px 20px 0;color:var(--soft)}
+section{padding-top:28px}
+h2{font-size:20px;line-height:1.1;margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+h2 span{font-size:16px;font-weight:500;color:var(--soft)}
+h3{font-size:14px;font-weight:600;color:var(--soft);margin:18px 0 0}.p1{--c:var(--p1)}.p2{--c:var(--p2)}.p3{--c:var(--p3)}[class^=p] h3{color:var(--c)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;border-bottom:1px solid var(--line)}
+.t{flex:1;display:flex;align-items:center;gap:14px;min-height:56px;padding:10px 0;border:0;background:none;text-align:start;font-weight:400;overflow-wrap:anywhere}
+.t i{flex:none;width:26px;height:26px;border:2px solid var(--c);border-radius:50%;display:grid;place-items:center}
+[aria-checked=true] i{background:var(--c)}
+[aria-checked=true] i::after{content:"";width:7px;height:12px;border:solid var(--tick);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.t[aria-checked=true] span{text-decoration:line-through;color:var(--soft);font-weight:400}
+.e{flex:none;min-width:48px;border:0;background:none;color:var(--soft);font-size:15px}
+.hide li:has([aria-checked=true]),.hide .alldone{display:none}
+#add{position:fixed;right:max(20px,calc(50vw - 480px));bottom:20px;min-height:54px;padding:0 24px;border:0;border-radius:27px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 2px 10px #0003}
+#toast{position:fixed;left:16px;right:16px;bottom:88px;max-width:460px;margin:auto;padding:8px 18px;min-height:56px;border-radius:12px;background:var(--ink);color:var(--bg);display:flex;align-items:center;gap:12px}
+#toast span{flex:1}#undo{min-height:44px;border:0;background:none;font-weight:600;text-decoration:underline}
+dialog{width:min(480px,calc(100vw - 32px));border:0;border-radius:18px;padding:22px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000000a0}
+dialog h2{margin-bottom:14px}
+#reqs{max-width:1000px;margin:-90px auto 0;padding:0 20px 110px}#reqs li{align-items:center;gap:12px;padding:6px 0}#reqs span{flex:1;overflow-wrap:anywhere}
+#ftext{padding:12px 14px!important;resize:vertical}#task,#ftext{width:100%;min-height:50px;padding:0 14px;border:2px solid var(--soft);border-radius:10px;background:none}
+fieldset{border:0;margin:18px 0 0;padding:0;display:flex;gap:8px}legend{padding:0 0 6px;font-weight:500}
+fieldset label{flex:1;display:grid;place-items:center;min-height:46px;border:2px solid var(--line);border-radius:10px;cursor:pointer}
+fieldset input{position:absolute;opacity:0}fieldset label:has(:checked){background:var(--acc);border-color:var(--acc);color:var(--tick);font-weight:500}
+fieldset label:has(:focus-visible){outline:3px solid var(--acc);outline-offset:2px}
+.b{display:flex;gap:8px;margin-top:22px}.b button{min-height:48px;padding:0 16px;border:0;border-radius:24px;background:none;font-weight:500}
+#save,.b .go{background:var(--ink);color:var(--bg);font-weight:600;padding:0 26px}#del{color:var(--p1);margin-right:auto}#no,#fno{margin-left:auto}
+#share{max-width:1000px;margin:auto;padding:12px 20px 110px;color:var(--soft);font-size:14px}#share button{min-height:44px;margin-right:20px;padding:0;border:0;background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font-size:15px}
+</style></head><body>
+<header><div><h1>Party checklist</h1><button id="hide" aria-pressed="false">Hide done</button></div></header>
+<p id="msg" role="status">Loading the list…</p>
+<main id="main"></main>
+<p id="share" hidden><button id="copy">Copy link</button> <button id="fb">Suggest a change</button><br>Anyone with this link can see and change the list.</p>
+<div id="reqs" hidden><h3>Suggestions waiting</h3><ul></ul></div>
+<button id="add" hidden>Add a task</button>
+<div id="toast" role="status" hidden><span></span><button id="undo">Undo</button></div>
+<dialog id="fdlg"><form id="fform"><h2>What should change?</h2>
+<textarea id="ftext" maxlength="1000" rows="4" aria-label="Feedback about this site" placeholder="For example, make the text bigger"></textarea>
+<div class="b"><button type="button" id="fno">Cancel</button><button class="go">Send</button></div></form></dialog>
+<dialog id="dlg"><form id="form"><h2 id="dt"></h2>
+<input id="task" maxlength="200" aria-label="Task" placeholder="What needs doing?" autocomplete="off">
+<fieldset><legend>List</legend><label><input type="radio" name="list" value="party">Party</label><label><input type="radio" name="list" value="other">Other</label></fieldset>
+<fieldset><legend>Priority</legend><label><input type="radio" name="pri" value="1">High</label><label><input type="radio" name="pri" value="2">Medium</label><label><input type="radio" name="pri" value="3">Low</label></fieldset>
+<div class="b"><button type="button" id="del">Delete</button><button type="button" id="no">Cancel</button><button id="save">Save</button></div></form></dialog>
+<script type="module">
+// The list is one entry in the Realtime Database, at a path made from the secret after # in the link.
+// That secret is the only way in, so it never goes in this (public) repo.
+// Each task: {task, list: party|other, pri: 1-3, done, n: order}
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getDatabase,ref,onValue,push,set,update,remove} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+const CONFIG={apiKey:"AIzaSyB0c0iUOG3llUzLd9FhQ6Qc1qCB0DoajVw",authDomain:"cornycolonies.firebaseapp.com",databaseURL:"https://cornycolonies-default-rtdb.firebaseio.com",projectId:"cornycolonies"};
+const $=i=>document.getElementById(i),F=$("form").elements,LISTS=[["party","For the party"],["other","Other"]],PRI=["High","Medium","Low"];
+let db,base,rows=[],edit=null,tid,loaded=false;const els=new Map;
+const at=id=>ref(db,base+"/"+id);
+const msg=t=>{$("msg").textContent=t;$("msg").hidden=!t};
+const toast=(t,undo)=>{$("toast").firstChild.textContent=t;$("undo").hidden=!undo;$("undo").onclick=()=>{$("toast").hidden=true;undo()};$("toast").hidden=false;clearTimeout(tid);tid=setTimeout(()=>$("toast").hidden=true,7000)};
+// Writes show at once here, and wait by themselves while offline, so nothing waits on them: only a refusal is reported.
+const save=p=>p.catch(()=>toast("That didn’t save. Reload the page and try again."));
+$("main").innerHTML=LISTS.map(([k,h])=>`<section id="s-${k}"><h2>${h}<span></span></h2>${PRI.map((p,i)=>`<div class="p${i+1}"><h3>${p}</h3><ul id="u-${k}-${i+1}"></ul></div>`).join("")}</section>`).join("");
+$("main").hidden=true;
+const row=id=>{const li=document.createElement("li");li.innerHTML='<button class="t" role="checkbox"><i></i><span></span></button><button class="e"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg></button>';
+li.firstChild.onclick=()=>{const r=rows.find(r=>r.id===id);if(r)save(update(at(id),{done:!r.done}))};
+li.lastChild.onclick=()=>open(rows.find(r=>r.id===id));els.set(id,li);return li};
+const draw=()=>{const seen=new Set;
+for(const [k] of LISTS){let left=0,all=0;for(let p=1;p<4;p++){const ul=$(`u-${k}-${p}`);let i=0,l=0;
+for(const r of rows)if(r.list===k&&r.pri===p){const li=els.get(r.id)||row(r.id);seen.add(r.id);
+li.firstChild.setAttribute("aria-checked",!!r.done);const s=li.querySelector("span");if(s.textContent!==r.task){s.textContent=r.task;li.lastChild.setAttribute("aria-label","Edit "+r.task)}
+if(ul.children[i]!==li)ul.insertBefore(li,ul.children[i]||null);i++;all++;if(!r.done){l++;left++}}
+ul.parentNode.hidden=!i;ul.parentNode.classList.toggle("alldone",!l)}
+$("s-"+k).querySelector("h2 span").textContent=!all?"Nothing here yet":left?left+" left":"All done"}
+for(const [id,li] of els)if(!seen.has(id)){li.remove();els.delete(id)}};
+const open=r=>{edit=r||null;$("dt").textContent=r?"Edit task":"Add a task";F.task.value=r?r.task:"";F.list.value=r?r.list:"party";F.pri.value=r?r.pri:1;$("del").hidden=!r;$("dlg").showModal();if(!r)F.task.focus()};
+$("add").onclick=()=>open();$("no").onclick=()=>$("dlg").close();
+$("form").onsubmit=e=>{e.preventDefault();const task=F.task.value.trim();if(!task)return F.task.focus();
+const v={task,list:F.list.value,pri:+F.pri.value};save(edit?update(at(edit.id),v):set(push(ref(db,base)),{...v,done:false,n:Date.now()}));$("dlg").close()};
+$("del").onclick=()=>{const {id,...v}=edit;$("dlg").close();save(remove(at(id)));toast("Task deleted.",()=>save(set(at(id),v)))};
+const K="party-hide",hide=v=>{document.body.classList.toggle("hide",v);$("hide").setAttribute("aria-pressed",v);$("hide").textContent=v?"Show done":"Hide done"};
+$("hide").onclick=()=>{const v=!document.body.classList.contains("hide");hide(v);try{localStorage.setItem(K,v)}catch{}};
+try{hide(localStorage.getItem(K)==="true")}catch{}
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);toast("Link copied.")}catch{toast("Copy the address from the top of your browser.")}};
+// Feedback about the site: feedback/{id}: {text, n: time}
+$("fb").onclick=()=>$("fdlg").showModal();$("fno").onclick=()=>$("fdlg").close();
+$("fform").onsubmit=e=>{e.preventDefault();const text=$("ftext").value.trim();if(!text)return $("ftext").focus();
+set(push(ref(db,base.replace(/items$/,"feedback"))),{text,n:Date.now()}).then(()=>{$("ftext").value="";toast("Sent. Thanks!")},()=>toast("That didn’t send. Try again."));$("fdlg").close()};
+addEventListener("hashchange",()=>location.reload());
+const key=location.hash.slice(1);
+if(!/^[A-Za-z0-9]{24,}$/.test(key))msg("This list is private. Open it with the full link you were sent.");
+else try{const app=initializeApp(CONFIG),slow=setTimeout(()=>loaded||msg("Still connecting. Check your internet connection."),10000);
+await signInAnonymously(getAuth(app));db=getDatabase(app);base="v3rooms/"+key+"/items";
+onValue(ref(db,base),s=>{loaded=true;clearTimeout(slow);rows=Object.entries(s.val()||{}).map(([id,d])=>({...d,id})).sort((a,b)=>a.n-b.n);
+msg("");$("main").hidden=$("add").hidden=$("share").hidden=false;draw()},()=>msg("The list can’t load. Reload the page to try again."));
+onValue(ref(db,"v3rooms/"+key+"/feedback"),s=>{const f=Object.entries(s.val()||{}).sort((a,b)=>a[1].n-b[1].n);$("reqs").hidden=!f.length;
+$("reqs").lastChild.replaceChildren(...f.map(([id,d])=>{const li=document.createElement("li"),t=document.createElement("span"),b=document.createElement("button");t.textContent=d.text;b.className="e";b.textContent="Remove";b.style.minHeight="44px";
+b.onclick=()=>save(remove(ref(db,"v3rooms/"+key+"/feedback/"+id)));li.append(t,b);return li}))},()=>{});
+let off;onValue(ref(db,".info/connected"),s=>{clearTimeout(off);if(s.val()){if(loaded)msg("")}else off=setTimeout(()=>loaded&&msg("You’re offline. Changes will sync when you’re back."),3000)});
+}catch{msg("The list can’t load. Check your connection and reload the page.")}
+</script></body></html>
